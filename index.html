@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Skriv alfabetet</title>
+<meta name="theme-color" content="#5C1338">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alfabetet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#8A2454; --board-deep:#5C1338; --chalk:#FFF5F8;
+    --sun:#FFC53D; --coral:#FF6B5A; --mint:#FFB3C7;
+    --display:"Fredoka", system-ui, "Trebuchet MS", sans-serif;
+    /* Andika är ritad för läsinlärning: entydiga bokstavsformer, tydliga Å Ä Ö */
+    --letter:"Andika", "Atkinson Hyperlegible", "Century Gothic", system-ui, sans-serif;
+    --body:"Nunito", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;user-select:none;-webkit-user-select:none;overscroll-behavior:none;background:var(--board-deep);color:var(--chalk);font-family:var(--body);
+    display:flex;align-items:center;justify-content:center;padding:16px;overflow:hidden}
+  .app{width:100%;max-width:1000px;height:100%;max-height:820px;display:flex;flex-direction:column;gap:14px}
+  .screen{display:none;flex:1;min-height:0;flex-direction:column;gap:14px}
+  .screen.on{display:flex}
+  button{font-family:var(--body);font-weight:800;border:0;cursor:pointer}
+  .btn{padding:12px 20px;border-radius:999px;font-size:17px;background:rgba(255,245,248,.14);
+    color:var(--chalk);border:2px solid rgba(255,245,248,.32);transition:transform .12s ease}
+  .btn:active{transform:scale(.96)}
+  .btn:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+  .btn.primary{background:var(--sun);color:#4A0F2C;border-color:var(--sun)}
+  .btn.ghost{font-size:15px;padding:10px 16px}
+  .btn.icon{width:54px;height:54px;padding:0;font-size:24px;display:inline-flex;
+    align-items:center;justify-content:center;line-height:1}
+  /* ikon + liten etikett: barnet läser symbolen, vuxna läser ordet */
+  .tool{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .tool .lbl{font-size:10px;line-height:1;font-weight:800;letter-spacing:.4px;opacity:.5;text-transform:uppercase}
+  .btn.icon.big{width:76px;height:76px;font-size:36px}
+  .btn.icon.active{background:var(--sun);color:#4A0F2C;border-color:var(--sun)}
+  #reset.holding{background:var(--coral);border-color:var(--coral);transform:scale(.9);transition:transform 1.2s linear}
+  .home-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,42px);margin:0;letter-spacing:.5px}
+  h1 span{color:var(--sun)}
+  .progress{display:flex;align-items:center;gap:12px;font-weight:800;font-size:17px}
+  .bar{width:170px;height:14px;border-radius:99px;background:rgba(255,245,248,.18);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--sun);border-radius:99px;transition:width .4s ease}
+  .continue{width:100%;padding:16px;border-radius:26px;background:var(--sun);color:#4A0F2C;
+    font-family:var(--letter);font-weight:600;font-size:clamp(20px,2.4vw,26px);
+    display:flex;align-items:center;justify-content:center;gap:14px;border:0}
+  .continue:active{transform:scale(.985)}
+  .continue .next{background:rgba(74,15,44,.14);border-radius:16px;padding:4px 16px}
+  /* lägesväxlare */
+  .tabs{display:flex;gap:8px;background:rgba(255,245,248,.10);padding:6px;border-radius:999px}
+  .tabs button{padding:10px 22px;border-radius:999px;font-size:17px;background:transparent;color:var(--chalk);opacity:.6}
+  .tabs button.on{background:var(--sun);color:#4A0F2C;opacity:1}
+  /* bokstavsrutor i ett ord */
+  .wordstrip{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px 14px 0}
+  .slot{width:52px;height:60px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+    font-family:var(--letter);font-weight:700;font-size:28px;
+    border:3px dashed rgba(255,245,248,.28);color:rgba(255,245,248,.3)}
+  .slot.filled{background:var(--sun);color:#4A0F2C;border:3px solid var(--sun)}
+  .slot.filled{cursor:pointer}
+  .slot:disabled{cursor:default}
+  .slot.filled:active{transform:scale(.93)}
+  .slot.now{border-color:var(--chalk);color:var(--chalk);box-shadow:0 0 0 5px rgba(255,245,248,.12)}
+  .tile.listen{flex-direction:column;gap:2px;font-size:clamp(30px,4.4vw,40px)}
+  .tile.listen .em{font-size:26px}
+  .tile.listen.playing{background:var(--sun);color:#4A0F2C;border-color:var(--sun);transform:scale(1.05)}
+  .tile{transition:transform .15s ease, background .15s ease}
+  .tile.word{aspect-ratio:auto;padding:16px 10px;font-size:clamp(18px,2.4vw,26px);flex-direction:column;gap:4px}
+  .tile.word .em{font-size:32px}
+  .shelf{display:flex;gap:10px;align-items:center;justify-content:center;
+    background:rgba(255,245,248,.07);border-radius:22px;padding:10px}
+  .shelf span{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:24px;background:rgba(255,245,248,.06)}
+  .shelf span.locked{opacity:.22;filter:grayscale(1)}
+  .shelf span.won{background:var(--sun)}
+  .shelf .goal{font-size:13px;font-weight:800;opacity:.55;width:auto;background:none}
+  .grid{flex:1;min-height:0;overflow-y:auto;display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;padding:4px}
+  .tile{position:relative;aspect-ratio:1;border-radius:22px;background:var(--board);
+    border:2px solid rgba(255,245,248,.16);font-family:var(--letter);
+    font-size:clamp(32px,4.6vw,44px);font-weight:700;color:var(--chalk);
+    display:flex;align-items:center;justify-content:center}
+  .tile.done{background:var(--mint);color:#4A0F2C;border-color:var(--mint)}
+  .tile .star{position:absolute;top:6px;right:9px;font-size:17px;display:none}
+  .tile.done .star{display:block}
+  .practice{display:grid;grid-template-columns:300px 1fr;gap:18px;flex:1;min-height:0}
+  .side{display:flex;flex-direction:column;gap:14px;min-height:0}
+  .card{background:var(--board);border-radius:26px;padding:22px;text-align:center;
+    border:2px solid rgba(255,245,248,.16)}
+  .card .emoji{font-size:64px;line-height:1}
+  .card .word{font-family:var(--letter);font-weight:700;font-size:24px;margin-top:6px}
+  .card .word b{color:var(--sun)}
+  .side .spacer{flex:1}
+  .speak{width:100%;margin-top:14px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .waves{display:inline-flex;align-items:flex-end;gap:3px;height:18px}
+  .waves i{width:3px;height:6px;border-radius:2px;background:currentColor;opacity:.55}
+  .speak.speaking{background:var(--sun);color:#4A0F2C;border-color:var(--sun)}
+  .speak.speaking .waves i{opacity:1;animation:wave .7s ease-in-out infinite}
+  .speak.speaking .waves i:nth-child(2){animation-delay:.15s}
+  .speak.speaking .waves i:nth-child(3){animation-delay:.3s}
+  @keyframes wave{0%,100%{height:6px}50%{height:18px}}
+  .card.speaking .word b{animation:glow .7s ease-in-out infinite}
+  @keyframes glow{0%,100%{opacity:1}50%{opacity:.45}}
+  .boardwrap{position:relative;background:var(--board);border-radius:26px;
+    border:2px solid rgba(255,245,248,.16);min-height:260px;display:flex;flex-direction:column;overflow:hidden}
+  .canvasbox{position:relative;flex:1;min-height:240px;margin:14px}
+  #guide{position:absolute;inset:0;width:100%;height:100%;display:none;
+    user-select:none;pointer-events:none}
+  #guide.on{display:block}
+  #guidepaths path{
+    fill:none;stroke:rgba(255,245,248,.22);stroke-width:8;
+    stroke-linecap:round;stroke-linejoin:round;
+  }
+  #startdot{fill:var(--sun);opacity:.75}
+  canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .tools{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:0 14px 14px;flex-wrap:wrap}
+  .tools .left{display:flex;gap:14px;align-items:flex-start}
+  .tools{align-items:flex-start}
+  .toggle{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700;opacity:.85;cursor:pointer}
+  .toggle input{width:22px;height:22px;accent-color:var(--sun)}
+  #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80;display:none}
+  #confetti.on{display:block}
+  .feedback{position:fixed;inset:0;z-index:60;background:rgba(30,4,18,.74);
+    backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+    display:none;align-items:center;justify-content:center;padding:24px}
+  .feedback.on{display:flex;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .fbcard{position:relative;background:var(--board);border:2px solid rgba(255,245,248,.16);border-radius:34px;
+    padding:30px 32px 26px;max-width:380px;width:100%;text-align:center;
+    display:flex;flex-direction:column;gap:20px;align-items:center;
+    box-shadow:0 26px 70px rgba(0,0,0,.5);animation:pop .22s ease}
+  /* bokstaven i en rund bricka – samma plats i alla lägen */
+  .fbclose{position:absolute;top:14px;left:14px;width:42px;height:42px;border-radius:50%;
+    background:rgba(255,245,248,.10);color:var(--chalk);border:0;font-size:22px;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+  .fbclose:active{transform:scale(.93)}
+  .fbclose:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+  .badge{width:132px;height:132px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:var(--letter);font-weight:700;font-size:66px;line-height:1;flex:none}
+  .badge.win{background:var(--sun);color:#4A0F2C;box-shadow:0 0 0 8px rgba(255,197,61,.18)}
+  .badge.again{background:transparent;color:rgba(255,245,248,.75);
+    border:4px dashed rgba(255,245,248,.35)}
+  .badge.hint{font-size:60px}
+  .stars{display:flex;gap:10px;font-size:30px;height:34px;align-items:center}
+  .stars i{animation:starpop .4s cubic-bezier(.2,1.6,.4,1) backwards;font-style:normal}
+  .stars i:nth-child(2){animation-delay:.11s} .stars i:nth-child(3){animation-delay:.22s}
+  @keyframes starpop{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+  .fbmsg{font-size:18px;font-weight:800;opacity:.75}
+  .fbtimer{width:100%;height:5px;border-radius:99px;background:rgba(255,245,248,.14);overflow:hidden;margin-top:-4px}
+  .fbtimer i{display:block;height:100%;width:100%;background:var(--sun);border-radius:99px}
+  .fbtimer.paused i{background:rgba(255,245,248,.3)}
+  .fbrow{display:flex;gap:12px;align-items:center;justify-content:center;
+    padding-top:16px;border-top:1px solid rgba(255,245,248,.12);width:100%}
+  .fbrow .btn{width:72px;height:72px;padding:0;font-size:32px;
+    display:inline-flex;align-items:center;justify-content:center;line-height:1;flex:none}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion: reduce){.btn,.tile,.fbcard,.waves i{animation:none!important;transition:none!important}}
+  @media (max-width:820px){
+    .practice{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+    .side{flex-direction:row;align-items:center;gap:10px}
+    .card{flex:1;padding:12px;display:flex;align-items:center;gap:12px;justify-content:center}
+    .card .emoji{font-size:38px}
+    .card .word{font-size:19px;margin:0}
+    .side .spacer{display:none}
+    .speak{width:auto;margin:0}
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="app">
+
+  <section id="home" class="screen on">
+    <div class="home-top">
+      <h1>Skriv <span>alfabetet</span></h1>
+      <div class="tabs" id="tabs">
+        <button id="tab-letters" class="on" aria-label="Öva bokstäver">🔤 Bokstäver</button>
+        <button id="tab-words" aria-label="Öva ord">📖 Ord</button>
+        <button id="tab-listen" aria-label="Lyssna på bokstäverna">🔊 Lyssna</button>
+      </div>
+      <div class="progress">
+        <div class="bar"><i id="barfill"></i></div>
+        <span id="counter">⭐ 0/29</span>
+        <button class="btn ghost icon" id="sound" aria-label="Ljud på eller av" title="Ljud på/av">🔊</button>
+        <button class="btn ghost icon" id="reset" aria-label="Börja om från början (håll inne)" title="Håll inne för att nollställa">↻</button>
+      </div>
+    </div>
+    <button class="continue" id="continue">Fortsätt <span class="next" id="nextletter">A</span></button>
+    <div class="shelf" id="shelf"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="practice" class="screen">
+    <div class="home-top">
+      <button class="btn ghost icon" id="back" aria-label="Tillbaka till startsidan" title="Hem">🏠</button>
+      <div class="progress"><span id="counter2">⭐ 0/29</span></div>
+    </div>
+    <div class="practice">
+      <div class="side">
+        <div class="card">
+          <div class="emoji" id="emoji">🐒</div>
+          <div class="word" id="word"><b>A</b> som i Apa</div>
+        </div>
+        <button class="btn speak" id="speak" aria-label="Hör bokstaven" title="Hör bokstaven"></button>
+        <div class="spacer"></div>
+      </div>
+      <div class="boardwrap">
+        <div class="wordstrip" id="wordstrip" style="display:none"></div>
+        <div class="canvasbox">
+          <svg id="guide" class="on" viewBox="0 -28 100 124" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <g id="guidepaths"></g>
+            <circle id="startdot" r="5.5" cx="-99" cy="-99"></circle>
+          </svg>
+          <canvas id="pad"></canvas>
+          <div class="feedback" id="feedback"></div>
+        </div>
+        <div class="tools">
+          <div class="left">
+            <span class="tool"><button class="btn ghost icon" id="undo" aria-label="Ångra sista strecket">↶</button><span class="lbl">Ångra</span></span>
+            <span class="tool"><button class="btn ghost icon" id="clear" aria-label="Sudda allt">🧽</button><span class="lbl">Sudda</span></span>
+            <span class="tool"><button class="btn ghost icon" id="guidetoggle" aria-pressed="true" aria-label="Visa mall att följa">👁</button><span class="lbl">Mall</span></span>
+          </div>
+          <span class="tool"><button class="btn primary icon big" id="check" aria-label="Klar, titta på min bokstav">👀</button><span class="lbl">Klar</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const LETTERS = [
+  ["A","Apa","🐒"],["B","Boll","⚽"],["C","Cykel","🚲"],["D","Drake","🐉"],["E","Elefant","🐘"],
+  ["F","Fisk","🐟"],["G","Gris","🐷"],["H","Hund","🐕"],["I","Igelkott","🦔"],["J","Jordgubbe","🍓"],
+  ["K","Katt","🐈"],["L","Lejon","🦁"],["M","Måne","🌙"],["N","Nyckel","🔑"],["O","Orm","🐍"],
+  ["P","Penna","✏️"],["Q","Quiz","❓"],["R","Ros","🌹"],["S","Sol","☀️"],["T","Tåg","🚂"],
+  ["U","Uggla","🦉"],["V","Val","🐳"],["W","Wok","🥘"],["X","Xylofon","🎹"],["Y","Yxa","🪓"],
+  ["Z","Zebra","🦓"],["Å","Åska","⛈️"],["Ä","Äpple","🍎"],["Ö","Öga","👁️"]
+];
+
+/* ============================================================
+   INSTÄLLNINGAR – skruva här efter test med barnet
+   ============================================================ */
+const CONFIG = {
+  /* Hur lik målbokstaven ritningen måste vara. 0–1.
+     Lägre = snällare. 0.70 är strängt, 0.55 mycket snällt. */
+  matchThreshold: 0.62,
+
+  /* Godkänn också om målbokstaven hamnar bland de N mest lika.
+     2 = topp 3. Höj för snällare, sätt 0 för att bara lita på tröskeln. */
+  matchRank: 2,
+
+  /* Antal misslyckade försök innan "Jag ritade rätt ⭐" dyker upp. */
+  triesBeforeOverride: 3,
+
+  /* Hur länge feedback-rutorna ligger kvar innan de går vidare (ms). */
+  autoClose: { win: 3200, award: 4200, word: 3800, retry: 2600, empty: 1800 },
+
+  /* Firandet: antal bokstäver som regnar ner. */
+  rainCount: 46,
+
+  /* Talet: paus i millisekunder mellan ordet och bokstaveringen,
+     och mellan varje bokstav när ett ord ljudas ut. */
+  speech: { beforeSpelling: 900, betweenLetters: 500, rate: 0.85 }
+};
+
+/* Varje bokstav är en lista med streck i den ordning de skrivs.
+   Ett streck = en linje man kan följa med fingret, inte en konturform. */
+const RING = "M41 -10 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0";
+const DOT_L = "M34 -14 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0";
+const DOT_R = "M57 -14 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0";
+const A_S = ["M28 90 L50 12","M50 12 L72 90","M36 62 L64 62"];
+const O_S = ["M50 12 A30 39 0 0 0 50 90 A30 39 0 0 0 50 12"];
+const PATHS = {
+  "A": A_S,
+  "B": ["M32 12 L32 90","M32 12 H56 A19 19 0 0 1 56 50 H32","M32 50 H60 A20 20 0 0 1 60 90 H32"],
+  "C": ["M72 27 A33 39 0 1 0 72 75"],
+  "D": ["M32 12 L32 90","M32 12 H50 A39 39 0 0 1 50 90 H32"],
+  "E": ["M30 12 L30 90","M30 12 H72","M30 51 H64","M30 90 H72"],
+  "F": ["M30 12 L30 90","M30 12 H72","M30 51 H64"],
+  "G": ["M72 27 A33 39 0 1 0 72 75 L72 56 L56 56"],
+  "H": ["M30 12 L30 90","M70 12 L70 90","M30 51 H70"],
+  "I": ["M50 12 L50 90"],
+  "J": ["M62 12 L62 70 A17 17 0 0 1 29 74"],
+  "K": ["M30 12 L30 90","M70 12 L34 52","M42 44 L72 90"],
+  "L": ["M32 12 L32 90","M32 90 H72"],
+  "M": ["M28 90 L28 12 L50 58 L72 12 L72 90"],
+  "N": ["M30 90 L30 12 L70 90 L70 12"],
+  "O": O_S,
+  "P": ["M32 12 L32 90","M32 12 H58 A20 20 0 0 1 58 52 H32"],
+  "Q": ["M50 12 A30 39 0 0 0 50 90 A30 39 0 0 0 50 12","M58 70 L78 94"],
+  "R": ["M32 12 L32 90","M32 12 H58 A20 20 0 0 1 58 52 H32","M52 52 L74 90"],
+  "S": ["M72 25 C72 9 28 9 28 33 C28 53 72 47 72 69 C72 93 28 93 28 75"],
+  "T": ["M28 12 H72","M50 12 L50 90"],
+  "U": ["M30 12 L30 62 A20 28 0 0 0 70 62 L70 12"],
+  "V": ["M30 12 L50 90 L70 12"],
+  "W": ["M26 12 L38 90 L50 36 L62 90 L74 12"],
+  "X": ["M30 12 L70 90","M70 12 L30 90"],
+  "Y": ["M30 12 L50 52 L70 12","M50 52 L50 90"],
+  "Z": ["M30 12 H70 L30 90 H70"],
+  "Å": A_S.concat([RING]),
+  "Ä": A_S.concat([DOT_L, DOT_R]),
+  "Ö": O_S.concat([DOT_L, DOT_R])
+};
+
+/* Varje delmål ger en ny figur till samlingen på startsidan */
+const AWARDS = {
+  letters: [[5,"🐣"],[10,"🦋"],[15,"🌈"],[20,"🚀"],[25,"🦄"],[29,"👑"]],
+  words:   [[3,"🍭"],[6,"🎈"],[10,"🎁"],[15,"🏆"]]
+};
+
+const WORDS = [
+  ["SOL","☀️"],["IS","🍦"],["KO","🐄"],["BIL","🚗"],["HEJ","👋"],
+  ["KATT","🐈"],["HUND","🐕"],["BOLL","⚽"],["FISK","🐟"],["HUS","🏠"],
+  ["MÅNE","🌙"],["TÅG","🚂"],["MAMMA","👩"],["PAPPA","👨"],["ÄPPLE","🍎"]
+];
+
+/* ============ TEXT TILL TAL ============ */
+const TTS = "speechSynthesis" in window;
+let actx = null;
+let svVoice = null, unlocked = false, ttsWorks = TTS;
+function pickVoice(){
+  if(!TTS) return;
+  const v = speechSynthesis.getVoices();
+  if(!v.length) return;
+  svVoice = v.find(x=>x.lang==="sv-SE" && /alva|swedish|svensk/i.test(x.name))
+         || v.find(x=>x.lang && x.lang.toLowerCase().startsWith("sv"))
+         || v.find(x=>x.default) || v[0];
+  updateSpeakBtn();
+}
+if(TTS){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; setTimeout(pickVoice, 400); }
+
+/* Vissa webbläsare startar först efter en riktig tryckning – därför denna primer */
+function unlock(){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === "suspended") actx.resume();
+  }catch(e){}
+  if(!TTS || unlocked) return;
+  unlocked = true;
+  try{
+    speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0; speechSynthesis.speak(u);
+  }catch(e){}
+  pickVoice();
+}
+document.addEventListener("pointerdown", unlock, {once:true});
+
+function say(text, rate=0.85){
+  showSpeaking(Math.max(1200, text.length*95));
+  if(!TTS || !soundOn) return;
+  unlock();
+  try{
+    speechSynthesis.cancel();
+    setTimeout(()=>{
+      const u = new SpeechSynthesisUtterance(text);
+      if(svVoice) u.voice = svVoice;
+      u.lang = "sv-SE"; u.rate = rate; u.pitch = 1.05;
+      u.onerror = ()=>{ ttsWorks = false; updateSpeakBtn(); };
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    }, 80);
+  }catch(e){ ttsWorks = false; updateSpeakBtn(); }
+}
+/* Knappen visar alltid det riktiga uppspelningsläget, även om rösten
+   är blockerad i den här vyn – så designen går att bedöma. */
+function updateSpeakBtn(){
+  const b = document.getElementById("speak");
+  if(!b) return;
+  b.innerHTML = '🔊 <span class="waves"><i></i><i></i><i></i></span>';
+}
+let speakTimer = null;
+function showSpeaking(ms){
+  const b = document.getElementById("speak");
+  const c = document.querySelector(".card");
+  if(!b) return;
+  b.classList.add("speaking"); c && c.classList.add("speaking");
+  clearTimeout(speakTimer);
+  speakTimer = setTimeout(()=>{ b.classList.remove("speaking"); c && c.classList.remove("speaking"); }, ms);
+}
+/* Punkten tvingar fram bokstavsljudet istället för engelskt uttal */
+function sayLetter(l){ say(l + "."); }
+
+/* Ljudar ut ett ord: hela ordet, paus, sedan en bokstav i taget med paus emellan */
+let spellTimers = [];
+function sayWordAndSpell(w){
+  spellTimers.forEach(clearTimeout); spellTimers = [];
+  say(w + ".");
+  let t = CONFIG.speech.beforeSpelling + w.length * 90;
+  w.split("").forEach(l=>{
+    spellTimers.push(setTimeout(()=> say(l + ".", 0.8), t));
+    t += CONFIG.speech.betweenLetters;
+  });
+}
+function sayLetterAndWord(l, word){ say(l + " som i " + word + "."); }
+
+/* ============ FRAMSTEG ============ */
+const KEY = "alfabet-progress", WKEY = "alfabet-ord", SKEY = "alfabet-ljud";
+let soundOn = true;
+let done = new Set();
+async function loadProgress(){
+  try{
+    if (window.storage){
+      const r = await window.storage.get(KEY); if(r&&r.value) done = new Set(JSON.parse(r.value));
+      try{ const q = await window.storage.get(WKEY); if(q&&q.value) doneWords = new Set(JSON.parse(q.value)); }catch(e){}
+    } else {
+      const v = localStorage.getItem(KEY); if(v) done = new Set(JSON.parse(v));
+      const q = localStorage.getItem(WKEY); if(q) doneWords = new Set(JSON.parse(q));
+    }
+  }catch(e){ done = new Set(); }
+  try{
+    const v = window.storage ? (await window.storage.get(SKEY))?.value : localStorage.getItem(SKEY);
+    if(v === "0") soundOn = false;
+  }catch(e){}
+  renderSound();
+  renderProgress();
+}
+async function saveProgress(){
+  const v = JSON.stringify([...done]), w = JSON.stringify([...doneWords]);
+  try{
+    if(window.storage){ await window.storage.set(KEY, v); await window.storage.set(WKEY, w); }
+    else { localStorage.setItem(KEY, v); localStorage.setItem(WKEY, w); }
+  }catch(e){}
+}
+
+function renderSound(){
+  const b = document.getElementById("sound");
+  b.textContent = soundOn ? "🔊" : "🔇";
+  b.classList.toggle("active", soundOn);
+}
+document.getElementById("sound").onclick = async ()=>{
+  soundOn = !soundOn;
+  if(!soundOn && TTS) speechSynthesis.cancel();
+  renderSound();
+  try{
+    if(window.storage) await window.storage.set(SKEY, soundOn ? "1" : "0");
+    else localStorage.setItem(SKEY, soundOn ? "1" : "0");
+  }catch(e){}
+  if(soundOn) successSound();
+};
+
+/* ============ STARTSIDA ============ */
+const grid = document.getElementById("grid");
+let mode = "letters";           // "letters" | "words"
+let doneWords = new Set();
+
+function buildGrid(){
+  grid.innerHTML = "";
+  if(mode === "letters"){
+    LETTERS.forEach(([l])=>{
+      const b = document.createElement("button");
+      b.className="tile"; b.dataset.letter=l;
+      b.innerHTML = '<span class="star">⭐</span>'+l;
+      b.setAttribute("aria-label", "Öva på bokstaven " + l);
+      b.onclick = ()=> openLetter(l);
+      grid.appendChild(b);
+    });
+  } else if(mode === "listen"){
+    LETTERS.forEach(([l,w,em])=>{
+      const b = document.createElement("button");
+      b.className="tile listen";
+      b.innerHTML = '<span class="em">'+em+'</span>'+l;
+      b.setAttribute("aria-label", "Lyssna på bokstaven " + l);
+      b.onclick = ()=>{
+        document.querySelectorAll(".tile.playing").forEach(t=>t.classList.remove("playing"));
+        b.classList.add("playing");
+        sayLetterAndWord(l, w);
+        setTimeout(()=> b.classList.remove("playing"), 2200);
+      };
+      grid.appendChild(b);
+    });
+  } else {
+    WORDS.forEach(([w,em])=>{
+      const b = document.createElement("button");
+      b.className="tile word"; b.dataset.word=w;
+      b.innerHTML = '<span class="star">⭐</span><span class="em">'+em+'</span>'+w;
+      b.setAttribute("aria-label", "Skriv ordet " + w);
+      b.onclick = ()=> openWord(w);
+      grid.appendChild(b);
+    });
+  }
+  renderProgress();
+}
+document.getElementById("tab-letters").onclick = ()=>{ mode="letters"; syncTabs(); buildGrid(); };
+document.getElementById("tab-words").onclick  = ()=>{ mode="words";   syncTabs(); buildGrid(); };
+document.getElementById("tab-listen").onclick = ()=>{ mode="listen";  syncTabs(); buildGrid(); };
+function syncTabs(){
+  document.getElementById("tab-letters").classList.toggle("on", mode==="letters");
+  document.getElementById("tab-words").classList.toggle("on", mode==="words");
+  document.getElementById("tab-listen").classList.toggle("on", mode==="listen");
+}
+function renderShelf(){
+  const shelf = document.getElementById("shelf");
+  if(mode === "listen"){ shelf.style.display = "none"; return; }
+  shelf.style.display = "flex";
+  const list = mode==="words" ? AWARDS.words : AWARDS.letters;
+  const n = (mode==="words" ? doneWords : done).size;
+  const nextGoal = list.find(a=>n < a[0]);
+  shelf.innerHTML = list.map(([need,em])=>
+    '<span class="'+(n>=need?'won':'locked')+'" title="'+need+' stjärnor">'+em+'</span>'
+  ).join("") + (nextGoal ? '<span class="goal">'+(nextGoal[0]-n)+' kvar till '+nextGoal[1]+'</span>' : '');
+}
+
+/* Passerades ett delmål just nu? */
+function awardHit(before, after, kind){
+  const list = AWARDS[kind];
+  const a = list.find(x => before < x[0] && after >= x[0]);
+  return a ? a[1] : null;
+}
+
+function nextUnlearned(from){
+  const start = from ? LETTERS.findIndex(r=>r[0]===from) : -1;
+  for(let k=1;k<=LETTERS.length;k++){
+    const l = LETTERS[(start+k+LETTERS.length)%LETTERS.length][0];
+    if(!done.has(l)) return l;
+  }
+  return LETTERS[(start+1)%LETTERS.length][0];
+}
+function renderProgress(){
+  document.querySelectorAll(".tile").forEach(t=>{
+    const key = t.dataset.letter || t.dataset.word;
+    t.classList.toggle("done", (t.dataset.word ? doneWords : done).has(key));
+  });
+  const cont0 = document.getElementById("continue");
+  if(mode === "listen"){
+    cont0.style.display = "none";
+    counter.textContent = "🔊 Tryck på en bokstav";
+    barfill.style.width = "0%";
+    return;
+  }
+  cont0.style.display = "flex";
+  renderShelf();
+  const set = mode==="words" ? doneWords : done;
+  const total = mode==="words" ? WORDS.length : LETTERS.length;
+  const txt = "⭐ " + set.size + "/" + total;
+  counter.textContent = txt; counter2.textContent = txt;
+  barfill.style.width = (done.size/LETTERS.length*100) + "%";
+  const cont = document.getElementById("continue");
+  if(mode === "words"){
+    const nw = (WORDS.find(w=>!doneWords.has(w[0])) || WORDS[0])[0];
+    cont.innerHTML = "▶ <span class=\"next\">" + nw + "</span>";
+    cont.onclick = ()=> openWord(nw);
+    return;
+  }
+  const nl = nextUnlearned(null);
+  if(done.size >= LETTERS.length){
+    cont.innerHTML = "\u2b50\u2b50\u2b50 <span class=\"next\">↻</span>";
+    cont.onclick = ()=> openLetter("A");
+  } else {
+    cont.innerHTML = "▶ <span class=\"next\">" + nl + "</span>";
+    cont.onclick = ()=> openLetter(nl);
+  }
+}
+/* Nollställning kräver 1,2 s lång tryckning – ett barn raderar inte stjärnorna av misstag */
+(function(){
+  const r = document.getElementById("reset");
+  let t = null;
+  const start = ()=>{
+    r.classList.add("holding");
+    t = setTimeout(async ()=>{
+      r.classList.remove("holding");
+      if(mode==="words") doneWords = new Set(); else done = new Set();
+      await saveProgress(); renderProgress();
+      successSound();
+    }, 1200);
+  };
+  const stop = ()=>{ clearTimeout(t); r.classList.remove("holding"); };
+  r.addEventListener("pointerdown", start);
+  ["pointerup","pointerleave","pointercancel"].forEach(e=>r.addEventListener(e, stop));
+})();
+document.getElementById("back").onclick = ()=>{ stopSpelling(); if(TTS) speechSynthesis.cancel(); activeWord=null; document.getElementById("wordstrip").style.display="none"; show("home"); };
+addEventListener("resize", ()=>{ if(conf.classList.contains("on")){ conf.width=innerWidth; conf.height=innerHeight; } });
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on")); document.getElementById(id).classList.add("on"); }
+
+/* ============ ÖVNING ============ */
+let current="A", tries=0;
+let activeWord=null, wIdx=0;
+const wordEl = document.getElementById("word");            // aktivt ord + vilken bokstav i ordet
+
+function openWord(w){
+  const row = WORDS.find(r=>r[0]===w);
+  activeWord = row; wIdx = 0; tries = 0;
+  emoji.textContent = row[1];
+  document.getElementById("wordstrip").style.display = "flex";
+  renderStrip();
+  show("practice");
+  setLetterInWord();
+  sayWordAndSpell(w);
+}
+function renderStrip(){
+  const strip = document.getElementById("wordstrip");
+  strip.innerHTML = activeWord[0].split("").map((l,i)=>{
+    const back = i < wIdx;                       // klara bokstäver går att göra om
+    return '<button class="slot'+(back?' filled':'')+(i===wIdx?' now':'')+'"'+
+      (back ? ' data-back="'+i+'" aria-label="Skriv om bokstaven '+l+'"' : ' disabled')+
+      '>'+(i<=wIdx?l:'')+'</button>';
+  }).join("");
+  wordEl.innerHTML = "<b>"+activeWord[0]+"</b>";
+}
+/* Tryck på en redan skriven bokstav för att göra om just den */
+document.getElementById("wordstrip").addEventListener("click", e=>{
+  const b = e.target.closest("[data-back]");
+  if(!b || !activeWord) return;
+  wIdx = parseInt(b.dataset.back, 10);
+  tries = 0;
+  setLetterInWord();
+  stopSpelling();
+  sayLetter(activeWord[0][wIdx]);
+});
+
+function setLetterInWord(){
+  current = activeWord[0][wIdx];
+  setGuide(current);
+  renderStrip();
+  requestAnimationFrame(()=>{ clearPad(); sizeCanvas(); redraw(); fbHide(); });
+  updateSpeakBtn();
+}
+
+function openLetter(l){
+  activeWord = null;
+  document.getElementById("wordstrip").style.display = "none";
+  const row = LETTERS.find(r=>r[0]===l);
+  current=l; tries=0;
+  emoji.textContent=row[2];
+  wordEl.innerHTML = "<b>"+l+"</b> som i "+row[1];
+  setGuide(l);
+  show("practice");
+  requestAnimationFrame(()=>{ clearPad(); sizeCanvas(); redraw(); fbHide(); });
+  updateSpeakBtn();
+  setTimeout(()=>sayLetterAndWord(l, row[1]), 120);
+}
+document.getElementById("speak").onclick = ()=>{
+  if(activeWord) sayWordAndSpell(activeWord[0]);
+  else sayLetter(current);
+};
+
+const pad = document.getElementById("pad");
+const ctx = pad.getContext("2d", {willReadFrequently:true});
+let strokes=[], activeId=null, penSeen=false;
+Object.defineProperty(window,"hasInk",{get:()=>strokes.length>0});
+function sizeCanvas(){
+  const r = pad.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  pad.width = Math.max(1, Math.round(r.width*dpr));
+  pad.height = Math.max(1, Math.round(r.height*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#FFFFFF";
+  ctx.lineWidth = Math.max(10, r.width*0.032);
+}
+function refit(){
+  const box = pad.getBoundingClientRect();
+  if(box.width < 20 || box.height < 20) return;   // rutan är inte utlagd än
+  sizeCanvas(); redraw();
+}
+window.addEventListener("resize", refit);
+if(window.ResizeObserver) new ResizeObserver(refit).observe(document.querySelector(".canvasbox"));
+function pos(e){ const r=pad.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+
+/* Handflateskydd: bara ett finger åt gången, och penna vinner alltid över touch */
+pad.addEventListener("pointerdown", e=>{
+  if(e.pointerType==="pen") penSeen = true;
+  if(penSeen && e.pointerType==="touch") return;
+  if(activeId!==null) return;
+  if(e.pointerType==="touch" && e.width>60 && e.height>60) return;
+  e.preventDefault();
+  activeId = e.pointerId;
+  pad.setPointerCapture(e.pointerId);
+  strokes.push([pos(e)]);
+  redraw();
+});
+pad.addEventListener("pointermove", e=>{
+  if(e.pointerId!==activeId) return;
+  strokes[strokes.length-1].push(pos(e));
+  redraw();
+});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>pad.addEventListener(ev, e=>{
+  if(e.pointerId===activeId) activeId = null;
+}));
+
+function redraw(){
+  ctx.clearRect(0,0,pad.width,pad.height);
+  strokes.forEach(st=>{
+    if(!st.length) return;
+    ctx.beginPath(); ctx.moveTo(st[0].x, st[0].y);
+    if(st.length===1) ctx.lineTo(st[0].x+0.1, st[0].y);
+    else for(let i=1;i<st.length;i++) ctx.lineTo(st[i].x, st[i].y);
+    ctx.stroke();
+  });
+}
+function clearPad(){ strokes=[]; activeId=null; ctx.clearRect(0,0,pad.width,pad.height); }
+function undo(){ strokes.pop(); redraw(); }
+document.getElementById("clear").onclick = clearPad;
+document.getElementById("undo").onclick = undo;
+const gt = document.getElementById("guidetoggle");
+gt.onclick = ()=>{
+  const on = !guide.classList.contains("on");
+  guide.classList.toggle("on", on);
+  gt.setAttribute("aria-pressed", on);
+  gt.classList.toggle("active", on);
+};
+gt.classList.add("active");
+
+/* ============ IGENKÄNNING (helt offline) ============
+   Ritningen och varje bokstavsmall normaliseras till ett 32x32-rutnät,
+   suddas ut och jämförs. Ingen server, inget API, ingen kostnad. */
+const N = 32;
+function gridFrom(canvas){
+  const w=canvas.width, h=canvas.height;
+  const d = canvas.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    if(d[(y*w+x)*4+3] > 40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  }
+  if(x1<0) return null;
+  const bw=x1-x0+1, bh=y1-y0+1, scale=26/Math.max(bw,bh);
+  const ox=(N-bw*scale)/2, oy=(N-bh*scale)/2;
+  const g=new Float32Array(N*N);
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+    if(d[(y*w+x)*4+3] > 40){
+      const gx=Math.min(N-1,Math.floor((x-x0)*scale+ox));
+      const gy=Math.min(N-1,Math.floor((y-y0)*scale+oy));
+      g[gy*N+gx] += 1;
+    }
+  }
+  blur(g); blur(g);
+  let s=0; for(let i=0;i<g.length;i++) s+=g[i]*g[i];
+  s=Math.sqrt(s)||1; for(let i=0;i<g.length;i++) g[i]/=s;
+  return g;
+}
+function blur(g){
+  const t=new Float32Array(g.length);
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    let s=0,n=0;
+    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+      const yy=y+dy, xx=x+dx;
+      if(yy>=0&&yy<N&&xx>=0&&xx<N){ s+=g[yy*N+xx]; n++; }
+    }
+    t[y*N+x]=s/n;
+  }
+  g.set(t);
+}
+let templates=null;
+function buildTemplates(){
+  templates={};
+  const c=document.createElement("canvas"); c.width=200; c.height=200;
+  const o=c.getContext("2d",{willReadFrequently:true});
+  /* Mallen barnet följer ÄR mallen igenkänningen jämför mot */
+  LETTERS.forEach(([l])=>{
+    o.setTransform(1,0,0,1,0,0);
+    o.clearRect(0,0,200,200);
+    const k = 200/124;                       // viewBox 0 -28 100 124
+    o.setTransform(k,0,0,k, (200-100*k)/2, 28*k);
+    o.strokeStyle="#fff"; o.lineWidth=8; o.lineCap="round"; o.lineJoin="round";
+    (PATHS[l]||[]).forEach(d=> o.stroke(new Path2D(d)));
+    o.setTransform(1,0,0,1,0,0);
+    templates[l]=gridFrom(c);
+  });
+}
+function recognise(){
+  if(!templates) buildTemplates();
+  const g = gridFrom(pad);
+  if(!g) return null;
+  const scores = LETTERS.map(([l])=>{
+    let s=0; const t=templates[l];
+    for(let i=0;i<g.length;i++) s+=g[i]*t[i];
+    return {letter:l, score:s};
+  }).sort((a,b)=>b.score-a.score);
+  const targetScore = scores.find(s=>s.letter===current).score;
+  const rank = scores.findIndex(s=>s.letter===current);
+  /* Snällt satt: rätt om formen liknar målet ELLER hamnar bland de mest lika */
+  const match = targetScore >= CONFIG.matchThreshold || rank <= CONFIG.matchRank;
+  return {match, guess:scores[0].letter, score:targetScore};
+}
+
+/* ============ MALLEN ============ */
+function setGuide(letter){
+  const g = document.getElementById("guidepaths");
+  const dot = document.getElementById("startdot");
+  const list = PATHS[letter] || [];
+  g.innerHTML = list.map(d=>'<path d="'+d+'"></path>').join("");
+  const paths = [...g.querySelectorAll("path")];
+  if(paths.length){
+    const p0 = paths[0].getPointAtLength(0);
+    dot.setAttribute("cx", p0.x); dot.setAttribute("cy", p0.y);
+  }
+  /* strecken ritas i skrivordning, ett i taget */
+  let delay = 0;
+  paths.forEach(pa=>{
+    const len = pa.getTotalLength();
+    pa.style.strokeDasharray = len;
+    pa.style.strokeDashoffset = len;
+    pa.style.transition = "stroke-dashoffset .55s ease " + delay + "s";
+    requestAnimationFrame(()=>{ pa.style.strokeDashoffset = 0; });
+    delay += 0.5;
+  });
+}
+
+/* ============ BOKSTAVSREGN ============ */
+const conf = document.getElementById("confetti");
+const cctx = conf.getContext("2d");
+let bits = [], confRAF = null;
+const RAIN_COLORS = ["#FFC53D","#FFB3C7","#FF6B5A","#7FD1B9","#8FD0FF","#FFF5F8","#C79BFF"];
+
+function confettiBurst(){
+  conf.width = innerWidth; conf.height = innerHeight;
+  conf.classList.add("on");
+  bits = [];
+  const alphabet = LETTERS.map(r=>r[0]);
+  for(let i=0;i<CONFIG.rainCount;i++){
+    /* var tredje bokstav är den man just klarade – resten är hela alfabetet */
+    const mine = i % 3 === 0;
+    bits.push({
+      char: mine ? current : alphabet[(Math.random()*alphabet.length)|0],
+      x: 20 + Math.random()*(innerWidth-40),
+      y: -60 - Math.random()*innerHeight*0.9,
+      vy: 3.2 + Math.random()*3.4,
+      vx: (Math.random()-0.5)*1.4,
+      size: mine ? 46 + Math.random()*26 : 26 + Math.random()*22,
+      rot: (Math.random()-0.5)*0.6,
+      vr: (Math.random()-0.5)*0.045,
+      sway: Math.random()*Math.PI*2,
+      col: mine ? "#FFC53D" : RAIN_COLORS[(Math.random()*RAIN_COLORS.length)|0],
+      life: 0
+    });
+  }
+  cancelAnimationFrame(confRAF);
+  confRAF = requestAnimationFrame(tickConfetti);
+}
+
+function tickConfetti(){
+  cctx.clearRect(0,0,conf.width,conf.height);
+  cctx.textAlign = "center"; cctx.textBaseline = "middle";
+  let alive = 0;
+  bits.forEach(b=>{
+    b.life++;
+    b.sway += 0.045;
+    b.y += b.vy;
+    b.x += b.vx + Math.sin(b.sway)*0.9;   // mjukt vaggande fall
+    b.rot += b.vr;
+    if(b.y < conf.height + 80) alive++;
+    cctx.save();
+    cctx.translate(b.x, b.y); cctx.rotate(b.rot);
+    cctx.globalAlpha = Math.min(1, b.life/8) * (b.y > conf.height*0.82
+      ? Math.max(0, 1-(b.y-conf.height*0.82)/(conf.height*0.25)) : 1);
+    cctx.fillStyle = b.col;
+    cctx.font = '700 ' + b.size + 'px "Andika", "Atkinson Hyperlegible", system-ui, sans-serif';
+    cctx.fillText(b.char, 0, 0);
+    cctx.restore();
+  });
+  if(alive > 0) confRAF = requestAnimationFrame(tickConfetti);
+  else { cctx.clearRect(0,0,conf.width,conf.height); conf.classList.remove("on"); }
+}
+
+/* ============ LYCKAT-LJUD (Web Audio, oberoende av talsyntesen) ============ */
+function successSound(){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === "suspended") actx.resume();
+    const now = actx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>{
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      const t = now + i*0.09;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.22, t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+0.42);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t+0.45);
+    });
+  }catch(e){}
+}
+
+/* ============ ÅTERKOPPLING ============ */
+const fb = document.getElementById("feedback");
+let fbTimer = null;
+function fbShow(html, auto){
+  clearTimeout(fbTimer);
+  fb.innerHTML = '<div class="fbcard">'+
+    '<button class="fbclose" data-act="close" aria-label="Stäng" title="Stäng">✕</button>'+
+    html + (auto ? '<div class="fbtimer"><i></i></div>' : '') + '</div>';
+  fb.classList.add("on");
+  if(!auto) return;
+
+  /* Rutan stänger sig själv – linjen visar hur lång tid som är kvar */
+  const bar = fb.querySelector(".fbtimer i");
+  requestAnimationFrame(()=>{
+    bar.style.transition = "width " + auto.ms + "ms linear";
+    bar.style.width = "0%";
+  });
+  fbTimer = setTimeout(auto.then, auto.ms);
+
+  /* Rör barnet kortet stannar tiden – ingen blir bortryckt mitt i */
+  fb.querySelector(".fbcard").addEventListener("pointerdown", e=>{
+    if(e.target.closest("[data-act]")) return;
+    clearTimeout(fbTimer);
+    bar.style.transition = "none";
+    bar.style.width = getComputedStyle(bar).width;
+    fb.querySelector(".fbtimer").classList.add("paused");
+  });
+}
+
+/* Knapparna kopplas med addEventListener istället för inline onclick –
+   inline-hanterare blockeras i vissa inbäddade vyer. */
+fb.addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]");
+  if(!b) return;
+  const act = b.dataset.act, val = b.dataset.val;
+  if(act === "close" || act === "ok"){ fbHide(); }
+  else if(act === "retry"){ fbHide(); clearPad(); }
+  else if(act === "next"){ fbHide(); openLetter(val); }
+  else if(act === "guide"){
+    fbHide(); clearPad();
+    guide.classList.add("on");
+    document.getElementById("guidetoggle").classList.add("active");
+    document.getElementById("guidetoggle").setAttribute("aria-pressed","true");
+  }
+  else if(act === "force"){ fbHide(); win(); }
+  else if(act === "nextword"){ fbHide(); openWord(val); }
+  else if(act === "reword"){ fbHide(); openWord(activeWord[0]); }
+});
+function stopSpelling(){ spellTimers.forEach(clearTimeout); spellTimers = []; }
+function fbHide(){ clearTimeout(fbTimer); fb.classList.remove("on"); }
+document.getElementById("check").onclick = ()=>{
+  if(!hasInk){ say("Rita bokstaven först"); fbShow('<div class="badge again hint">✏️</div><div class="fbmsg">Rita '+current+' först</div>'+
+      '<div class="fbrow"><button class="btn primary icon" data-act="ok" aria-label="Okej">✓</button></div>',
+      {ms:CONFIG.autoClose.empty, then:fbHide}); return; }
+  const res = recognise();
+  if(!res || res.match) win(); else lose(res);
+};
+async function win(){
+  /* Ordläge: fyll rutan, gå vidare – hela firandet sparas till sista bokstaven */
+  if(activeWord){
+    tries = 0;
+    wIdx++;
+    successSound();
+    renderStrip();
+    if(wIdx < activeWord[0].length){
+      say(activeWord[0][wIdx] + ".");
+      setTimeout(setLetterInWord, 350);
+      return;
+    }
+    const before = doneWords.size;
+    doneWords.add(activeWord[0]); await saveProgress(); renderProgress();
+    const award = awardHit(before, doneWords.size, "words");
+    current = activeWord[0][0];
+    confettiBurst();
+    setTimeout(()=> say("Bra! Du skrev " + activeWord[0] + "."), 420);
+    const nw = (WORDS.find(w=>!doneWords.has(w[0])) || WORDS[0])[0];
+    fbShow('<div class="stars"><i>⭐</i><i>⭐</i><i>⭐</i></div>'+
+      (award ? '<div class="badge win" style="font-size:64px">'+award+'</div><div class="fbmsg">Ny figur!</div>'
+             : '<div class="badge win" style="width:auto;padding:0 26px;border-radius:34px;font-size:44px">'+activeWord[0]+'</div>')+
+      '<div class="fbrow"><button class="btn icon" data-act="reword" aria-label="Öva igen">↻</button>'+
+      '<button class="btn primary icon" data-act="nextword" data-val="'+nw+'" aria-label="Nästa ord">→</button></div>',
+      {ms:CONFIG.autoClose.word, then:()=>{ fbHide(); openWord(nw); }});
+    return;
+  }
+  const before = done.size;
+  done.add(current); await saveProgress(); renderProgress();
+  const award = awardHit(before, done.size, "letters");
+  const next = nextUnlearned(current);
+  successSound();
+  confettiBurst();
+  setTimeout(()=> say("Rätt! Det är ett " + current + "."), 420);
+  if(award){
+    setTimeout(()=> say("Du fick en ny figur!"), 900);
+    fbShow('<div class="stars"><i>⭐</i><i>⭐</i><i>⭐</i></div>'+
+      '<div class="badge win" style="font-size:64px">'+award+'</div>'+
+      '<div class="fbmsg">Ny figur! '+done.size+' stjärnor</div>'+
+      '<div class="fbrow"><button class="btn icon" data-act="retry" aria-label="Öva igen">↻</button>'+
+      '<button class="btn primary icon" data-act="next" data-val="'+next+'" aria-label="Nästa bokstav">→</button></div>',
+      {ms:CONFIG.autoClose.award, then:()=>{ fbHide(); openLetter(next); }});
+    return;
+  }
+  fbShow('<div class="stars"><i>⭐</i><i>⭐</i><i>⭐</i></div>'+
+    '<div class="badge win">'+current+'</div>'+
+    '<div class="fbrow"><button class="btn icon" data-act="retry" aria-label="Öva igen">↻</button>'+
+    '<button class="btn primary icon" data-act="next" data-val="'+next+'" aria-label="Nästa bokstav">→</button></div>',
+    {ms:CONFIG.autoClose.win, then:()=>{ fbHide(); openLetter(next); }});
+}
+function lose(res){
+  tries++;
+  say("Nästan! Prova igen.");
+  let extra = '<button class="btn icon" data-act="guide" aria-label="Visa mall">👁</button>';
+  if(tries >= CONFIG.triesBeforeOverride) extra += '<button class="btn icon" data-act="force" aria-label="Jag ritade rätt">⭐</button>';
+  fbShow('<div class="badge again">'+current+'</div>'+
+    '<div class="fbmsg">Nästan!</div>'+
+    '<div class="fbrow">'+extra+
+    '<button class="btn primary icon" data-act="retry" aria-label="Rita igen">✏️</button></div>',
+    {ms:CONFIG.autoClose.retry, then:()=>{ fbHide(); clearPad(); }});
+}
+
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ templates=null; });
+buildGrid();
+loadProgress();
+
+if("serviceWorker" in navigator){
+  addEventListener("load", ()=> navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+document.addEventListener("gesturestart", e=>e.preventDefault());
+document.addEventListener("dblclick", e=>e.preventDefault(), {passive:false});
+</script>
+</body>
+</html>
