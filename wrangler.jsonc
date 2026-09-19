@@ -1,0 +1,8 @@
+// Tells Cloudflare to publish the files in this folder as a static website
+{
+  "name": "skriv-alfabet",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./"
+  }
+}
