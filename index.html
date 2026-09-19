@@ -175,6 +175,30 @@
     .side .spacer{display:none}
     .speak{width:auto;margin:0}
   }
+  /* Kompakt startsida: titel+ikoner, flikar, fortsätt+framsteg */
+  .toprow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+  .toprow h1{flex:1;white-space:nowrap;font-size:clamp(24px,6.6vw,42px)}
+  .toprow .tabs{order:3;flex-basis:100%}
+  .toprow .tabs button{flex:1;padding:9px 6px;font-size:15px;white-space:nowrap}
+  .topicons{display:flex;gap:8px}
+  .topicons .btn.icon{width:44px;height:44px;font-size:19px}
+  @media (min-width:821px){ .toprow .tabs{order:0;flex-basis:auto} .toprow .tabs button{flex:none;padding:10px 22px} }
+  .goalrow{display:flex;align-items:center;gap:12px}
+  .goalrow .continue{width:auto;flex:none;min-height:64px;padding:8px 18px;gap:8px;border-radius:22px}
+  .goalrow .continue .next{padding:2px 12px}
+  .track{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .rail{position:relative;height:34px;margin:0 15px}
+  .rail .bar{position:absolute;left:0;right:0;top:12px;width:auto;height:10px}
+  .marks{position:absolute;inset:0}
+  .marks span{position:absolute;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--board-deep);
+    border:2px solid rgba(255,245,248,.18);transition:left .2s}
+  .marks span.locked{filter:grayscale(1)}
+  .marks span.locked::after{content:"";position:absolute;inset:-2px;border-radius:50%;background:rgba(92,19,56,.45)}
+  .marks span.won{background:var(--sun);border-color:var(--sun)}
+  #counter{align-self:flex-end;font-size:13px;font-weight:800;opacity:.7;white-space:nowrap}
+  .goalrow.listen .rail{display:none}
+  .goalrow.listen #counter{align-self:flex-start;font-size:16px;opacity:.85}
   /* Installera-banner (för föräldern) */
   #installBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;
     display:none;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:20px;
@@ -194,22 +218,25 @@
 <div class="app">
 
   <section id="home" class="screen on">
-    <div class="home-top">
+    <div class="toprow">
       <h1>Skriv <span>alfabetet</span></h1>
       <div class="tabs" id="tabs">
         <button id="tab-letters" class="on" aria-label="Öva bokstäver">🔤 Bokstäver</button>
         <button id="tab-words" aria-label="Öva ord">📖 Ord</button>
         <button id="tab-listen" aria-label="Lyssna på bokstäverna">🔊 Lyssna</button>
       </div>
-      <div class="progress">
-        <div class="bar"><i id="barfill"></i></div>
-        <span id="counter">⭐ 0/29</span>
+      <div class="topicons">
         <button class="btn ghost icon" id="sound" aria-label="Ljud på eller av" title="Ljud på/av">🔊</button>
         <button class="btn ghost icon" id="reset" aria-label="Börja om från början (håll inne)" title="Håll inne för att nollställa">↻</button>
       </div>
     </div>
-    <button class="continue" id="continue">Fortsätt <span class="next" id="nextletter">A</span></button>
-    <div class="shelf" id="shelf"></div>
+    <div class="goalrow" id="goalrow">
+      <button class="continue" id="continue">Fortsätt <span class="next" id="nextletter">A</span></button>
+      <div class="track">
+        <div class="rail"><div class="bar"><i id="barfill"></i></div><div class="marks" id="shelf"></div></div>
+        <span id="counter">⭐ 0/29</span>
+      </div>
+    </div>
     <div class="grid" id="grid"></div>
   </section>
 
@@ -521,15 +548,29 @@ function syncTabs(){
 }
 function renderShelf(){
   const shelf = document.getElementById("shelf");
-  if(mode === "listen"){ shelf.style.display = "none"; return; }
-  shelf.style.display = "flex";
+  document.getElementById("goalrow").classList.toggle("listen", mode === "listen");
+  if(mode === "listen"){ shelf.innerHTML = ""; return; }
   const list = mode==="words" ? AWARDS.words : AWARDS.letters;
+  const total = mode==="words" ? WORDS.length : LETTERS.length;
   const n = (mode==="words" ? doneWords : done).size;
-  const nextGoal = list.find(a=>n < a[0]);
   shelf.innerHTML = list.map(([need,em])=>
-    '<span class="'+(n>=need?'won':'locked')+'" title="'+need+' stjärnor">'+em+'</span>'
-  ).join("") + (nextGoal ? '<span class="goal">'+(nextGoal[0]-n)+' kvar till '+nextGoal[1]+'</span>' : '');
+    '<span class="'+(n>=need?'won':'locked')+'" title="'+need+' stjärnor" data-p="'+Math.min(1,need/total)+'">'+em+'</span>'
+  ).join("");
+  placeMarks();
 }
+/* Belöningarna sitter på stapeln där de nås – men knuffas isär så de inte krockar */
+function placeMarks(){
+  const shelf = document.getElementById("shelf");
+  const marks = [...shelf.children], w = shelf.clientWidth;
+  if(!marks.length || !w) return;
+  const gap = 30 / w;
+  const p = marks.map(m=>+m.dataset.p);
+  for(let i=1;i<p.length;i++) p[i] = Math.max(p[i], p[i-1]+gap);
+  p[p.length-1] = Math.min(p[p.length-1], 1);
+  for(let i=p.length-2;i>=0;i--) p[i] = Math.min(p[i], p[i+1]-gap);
+  marks.forEach((m,i)=> m.style.left = (Math.max(0,p[i])*100) + "%");
+}
+addEventListener("resize", placeMarks);
 
 /* Passerades ett delmål just nu? */
 function awardHit(before, after, kind){
@@ -554,6 +595,7 @@ function renderProgress(){
   const cont0 = document.getElementById("continue");
   if(mode === "listen"){
     cont0.style.display = "none";
+    renderShelf();
     counter.textContent = "🔊 Tryck på en bokstav";
     barfill.style.width = "0%";
     return;
@@ -564,7 +606,7 @@ function renderProgress(){
   const total = mode==="words" ? WORDS.length : LETTERS.length;
   const txt = "⭐ " + set.size + "/" + total;
   counter.textContent = txt; counter2.textContent = txt;
-  barfill.style.width = (done.size/LETTERS.length*100) + "%";
+  barfill.style.width = (set.size/total*100) + "%";
   const cont = document.getElementById("continue");
   if(mode === "words"){
     const nw = (WORDS.find(w=>!doneWords.has(w[0])) || WORDS[0])[0];
