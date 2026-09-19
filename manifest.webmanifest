@@ -5,8 +5,8 @@
   "lang": "sv-SE",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "orientation": "landscape",
+  "display": "standalone",
+  "orientation": "any",
   "background_color": "#5C1338",
   "theme_color": "#5C1338",
   "icons": [
