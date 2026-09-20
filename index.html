@@ -46,7 +46,6 @@
   .tool .lbl{font-size:10px;line-height:1;font-weight:800;letter-spacing:.4px;opacity:.5;text-transform:uppercase}
   .btn.icon.big{width:76px;height:76px;font-size:36px}
   .btn.icon.active{background:var(--sun);color:#4A0F2C;border-color:var(--sun)}
-  #reset.holding{background:var(--coral);border-color:var(--coral);transform:scale(.9);transition:transform 1.2s linear}
   .home-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
   h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,42px);margin:0;letter-spacing:.5px}
   h1 span{color:var(--sun)}
@@ -176,13 +175,8 @@
     .speak{width:auto;margin:0}
   }
   /* Kompakt startsida: titel+ikoner, flikar, fortsätt+framsteg */
-  .toprow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
-  .toprow h1{flex:1;white-space:nowrap;font-size:clamp(24px,6.6vw,42px)}
-  .toprow .tabs{order:3;flex-basis:100%}
-  .toprow .tabs button{flex:1;padding:9px 6px;font-size:15px;white-space:nowrap}
-  .topicons{display:flex;gap:8px}
-  .topicons .btn.icon{width:44px;height:44px;font-size:19px}
-  @media (min-width:821px){ .toprow .tabs{order:0;flex-basis:auto} .toprow .tabs button{flex:none;padding:10px 22px} }
+  .toprow{display:flex;flex-wrap:nowrap;align-items:center;gap:10px}
+  .toprow h1{flex:1;min-width:0;white-space:nowrap;font-size:clamp(24px,6.6vw,42px)}
   .goalrow{display:flex;align-items:center;gap:12px}
   .goalrow .continue{width:auto;flex:none;min-height:64px;padding:8px 18px;gap:8px;border-radius:22px}
   .goalrow .continue .next{padding:2px 12px}
@@ -199,6 +193,40 @@
   #counter{align-self:flex-end;font-size:13px;font-weight:800;opacity:.7;white-space:nowrap}
   .goalrow.listen .rail{display:none}
   .goalrow.listen #counter{align-self:flex-start;font-size:16px;opacity:.85}
+  /* Titelrad + meny */
+  .menubtn{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,245,248,.14);
+    color:var(--chalk);font-size:20px;display:inline-flex;align-items:center;justify-content:center}
+  .hometabs button{flex:1;padding:9px 6px;font-size:15px;white-space:nowrap}
+  .menubtn:focus-visible,.menuitem:focus-visible,.menuclose:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+  .menuback{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:950}
+  .menu{position:fixed;top:0;right:0;bottom:0;width:min(320px,86vw);z-index:960;background:var(--board-deep);
+    border-left:2px solid rgba(255,245,248,.14);padding:calc(14px + env(safe-area-inset-top)) 14px 20px;
+    display:flex;flex-direction:column;gap:4px;overflow-y:auto;box-shadow:-10px 0 30px rgba(0,0,0,.35);
+    animation:menuIn .22s ease-out}
+  .menu[hidden],.menuback[hidden],.confirm[hidden],.menuitem[hidden]{display:none}
+  @keyframes menuIn{from{transform:translateX(100%)}to{transform:none}}
+  .menuhead{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px}
+  .menuhead b{font-family:var(--display);font-size:22px}
+  .menuclose{width:44px;height:44px;border-radius:50%;background:rgba(255,245,248,.12);color:var(--chalk);font-size:19px}
+  .menulbl{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.55;padding:6px 10px 2px}
+  .menuitem{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border-radius:16px;
+    background:transparent;color:var(--chalk);font-size:18px;text-align:left;width:100%}
+  .menuitem > span:first-child{width:28px;text-align:center;font-size:22px}
+  .menuitem i{margin-left:auto;font-style:normal;opacity:0}
+  .menuitem.on{background:var(--sun);color:#4A0F2C}
+  .menuitem.on i{opacity:1}
+  .menuitem:active{transform:scale(.98)}
+  .menu hr{border:0;border-top:1px solid rgba(255,245,248,.14);margin:8px 4px;width:auto}
+  .switch{margin-left:auto;width:48px;height:28px;border-radius:99px;background:rgba(255,245,248,.22);position:relative;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--chalk);transition:transform .2s}
+  #sound[aria-checked="true"] .switch{background:var(--sun)}
+  #sound[aria-checked="true"] .switch::after{transform:translateX(20px);background:#4A0F2C}
+  .menuitem.reset{opacity:.75;font-size:16px}
+  .confirm{background:rgba(255,245,248,.08);border-radius:16px;padding:14px}
+  .confirm p{margin:0 0 12px;font-weight:800}
+  .confirm div{display:flex;gap:8px}
+  .confirm .btn{flex:1;min-height:48px;padding:8px 10px;font-size:16px;color:var(--chalk)}
+  .btn.danger{background:var(--coral);border-color:var(--coral);color:#fff}
   /* Installera-banner (för föräldern) */
   #installBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;
     display:none;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:20px;
@@ -220,15 +248,12 @@
   <section id="home" class="screen on">
     <div class="toprow">
       <h1>Skriv <span>alfabetet</span></h1>
-      <div class="tabs" id="tabs">
-        <button id="tab-letters" class="on" aria-label="Öva bokstäver">🔤 Bokstäver</button>
-        <button id="tab-words" aria-label="Öva ord">📖 Ord</button>
-        <button id="tab-listen" aria-label="Lyssna på bokstäverna">🔊 Lyssna</button>
-      </div>
-      <div class="topicons">
-        <button class="btn ghost icon" id="sound" aria-label="Ljud på eller av" title="Ljud på/av">🔊</button>
-        <button class="btn ghost icon" id="reset" aria-label="Börja om från början (håll inne)" title="Håll inne för att nollställa">↻</button>
-      </div>
+      <button class="menubtn" id="menuOpen" aria-label="Öppna menyn" aria-haspopup="dialog" aria-expanded="false">☰</button>
+    </div>
+    <div class="tabs hometabs" id="tabs">
+      <button id="tab-letters" class="on" aria-label="Öva bokstäver">🔤 Bokstäver</button>
+      <button id="tab-words" aria-label="Öva ord">📖 Ord</button>
+      <button id="tab-listen" aria-label="Lyssna på bokstäverna">🔊 Lyssna</button>
     </div>
     <div class="goalrow" id="goalrow">
       <button class="continue" id="continue">Fortsätt <span class="next" id="nextletter">A</span></button>
@@ -277,6 +302,17 @@
   </section>
 </div>
 
+<div id="menuBack" class="menuback" hidden></div>
+<nav id="menu" class="menu" role="dialog" aria-modal="true" aria-label="Meny" hidden>
+  <div class="menuhead"><b>Meny</b><button class="menuclose" id="menuClose" aria-label="Stäng menyn">✕</button></div>
+  <button class="menuitem" id="sound" role="switch" aria-checked="true"><span id="soundIcon">🔊</span>Ljud<em class="switch" aria-hidden="true"></em></button>
+  <hr>
+  <button class="menuitem reset" id="reset"><span>↻</span><span class="rtxt" id="resetTxt">Börja om</span></button>
+  <div class="confirm" id="resetConfirm" hidden>
+    <p id="resetQ">Nollställa stjärnorna?</p>
+    <div><button class="btn" id="resetNo">Avbryt</button><button class="btn danger" id="resetYes">Ja</button></div>
+  </div>
+</nav>
 <div id="installBar" role="dialog" aria-label="Spara appen på hemskärmen">
   <div class="instTxt"><b>📲 Spara appen på hemskärmen</b><span id="instMsg">Då startar den snabbare och funkar utan internet.</span></div>
   <button class="btn primary instBtn" id="instAdd">Lägg till</button>
@@ -482,8 +518,8 @@ async function saveProgress(){
 
 function renderSound(){
   const b = document.getElementById("sound");
-  b.textContent = soundOn ? "🔊" : "🔇";
-  b.classList.toggle("active", soundOn);
+  b.setAttribute("aria-checked", soundOn ? "true" : "false");
+  document.getElementById("soundIcon").textContent = soundOn ? "🔊" : "🔇";
 }
 document.getElementById("sound").onclick = async ()=>{
   soundOn = !soundOn;
@@ -538,9 +574,9 @@ function buildGrid(){
   }
   renderProgress();
 }
-document.getElementById("tab-letters").onclick = ()=>{ mode="letters"; syncTabs(); buildGrid(); };
-document.getElementById("tab-words").onclick  = ()=>{ mode="words";   syncTabs(); buildGrid(); };
-document.getElementById("tab-listen").onclick = ()=>{ mode="listen";  syncTabs(); buildGrid(); };
+document.getElementById("tab-letters").onclick = ()=>{ mode="letters"; syncTabs(); buildGrid(); closeMenu(); };
+document.getElementById("tab-words").onclick  = ()=>{ mode="words";   syncTabs(); buildGrid(); closeMenu(); };
+document.getElementById("tab-listen").onclick = ()=>{ mode="listen";  syncTabs(); buildGrid(); closeMenu(); };
 function syncTabs(){
   document.getElementById("tab-letters").classList.toggle("on", mode==="letters");
   document.getElementById("tab-words").classList.toggle("on", mode==="words");
@@ -623,23 +659,39 @@ function renderProgress(){
     cont.onclick = ()=> openLetter(nl);
   }
 }
-/* Nollställning kräver 1,2 s lång tryckning – ett barn raderar inte stjärnorna av misstag */
-(function(){
-  const r = document.getElementById("reset");
-  let t = null;
-  const start = ()=>{
-    r.classList.add("holding");
-    t = setTimeout(async ()=>{
-      r.classList.remove("holding");
-      if(mode==="words") doneWords = new Set(); else done = new Set();
-      await saveProgress(); renderProgress();
-      successSound();
-    }, 1200);
-  };
-  const stop = ()=>{ clearTimeout(t); r.classList.remove("holding"); };
-  r.addEventListener("pointerdown", start);
-  ["pointerup","pointerleave","pointercancel"].forEach(e=>r.addEventListener(e, stop));
-})();
+/* Meny: lägen, ljud och nollställning (bakom ☰ så barn inte nollställer av misstag) */
+const menuEl = document.getElementById("menu"), menuBack = document.getElementById("menuBack"),
+      menuOpenBtn = document.getElementById("menuOpen");
+function openMenu(){
+  hideConfirm();
+  document.getElementById("resetTxt").textContent = mode==="listen" ? "Börja om" :
+    "Börja om – " + (mode==="words" ? "Ord" : "Bokstäver");
+  document.getElementById("reset").disabled = mode==="listen";
+  menuEl.hidden = false; menuBack.hidden = false; menuOpenBtn.setAttribute("aria-expanded","true");
+  document.getElementById("menuClose").focus();
+}
+function closeMenu(){
+  if(menuEl.hidden) return;
+  menuEl.hidden = true; menuBack.hidden = true; menuOpenBtn.setAttribute("aria-expanded","false");
+  menuOpenBtn.focus();
+}
+function hideConfirm(){ document.getElementById("resetConfirm").hidden = true; document.getElementById("reset").hidden = false; }
+menuOpenBtn.onclick = openMenu;
+document.getElementById("menuClose").onclick = closeMenu;
+menuBack.onclick = closeMenu;
+addEventListener("keydown", e=>{ if(e.key==="Escape") closeMenu(); });
+document.getElementById("reset").onclick = ()=>{
+  document.getElementById("resetQ").textContent = "Nollställa alla stjärnor i " + (mode==="words" ? "Ord" : "Bokstäver") + "?";
+  document.getElementById("reset").hidden = true;
+  document.getElementById("resetConfirm").hidden = false;
+  document.getElementById("resetNo").focus();
+};
+document.getElementById("resetNo").onclick = hideConfirm;
+document.getElementById("resetYes").onclick = async ()=>{
+  if(mode==="words") doneWords = new Set(); else done = new Set();
+  await saveProgress(); renderProgress();
+  closeMenu(); successSound();
+};
 document.getElementById("back").onclick = ()=>{ stopSpelling(); if(TTS) speechSynthesis.cancel(); activeWord=null; document.getElementById("wordstrip").style.display="none"; show("home"); };
 addEventListener("resize", ()=>{ if(conf.classList.contains("on")){ conf.width=innerWidth; conf.height=innerHeight; } });
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on")); document.getElementById(id).classList.add("on"); }
@@ -1063,6 +1115,7 @@ function lose(res){
 }
 
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ templates=null; });
+syncTabs();
 buildGrid();
 loadProgress();
 
