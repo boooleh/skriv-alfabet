@@ -239,6 +239,29 @@
   #installBar .instBtn{min-height:44px;white-space:nowrap}
   #installBar .instClose{width:44px;height:44px;flex:none;border-radius:50%;font-size:20px;
     background:rgba(255,245,248,.14);color:var(--chalk)}
+  /* Vuxenläge */
+  .menuitem.hold{position:relative;overflow:hidden;touch-action:none;-webkit-touch-callout:none}
+  .menuitem.hold small{margin-left:auto;font-size:13px;opacity:.6}
+  .menuitem.hold::before{content:"";position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--sun)}
+  .menuitem.hold.holding::before{width:100%;transition:width 3s linear}
+  #adult{position:fixed;inset:0;z-index:970;background:var(--board-deep);display:flex;flex-direction:column;gap:10px;
+    padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+  #adult[hidden]{display:none}
+  #adult > *{width:100%;max-width:640px;margin:0 auto}
+  #adult .tabs{flex:none}
+  #adultList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+  .addform{display:flex;gap:8px}
+  .addform input{min-width:0;height:52px;border-radius:14px;border:2px solid rgba(255,245,248,.32);
+    background:rgba(255,245,248,.1);color:var(--chalk);font:700 18px var(--body);padding:0 12px;
+    user-select:text;-webkit-user-select:text}
+  #newWord{flex:1;text-transform:uppercase}
+  #newEmoji{width:64px;text-align:center}
+  #adultMsg{min-height:20px;font-weight:800;font-size:14px;color:var(--sun)}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--board);border-radius:18px;padding:10px 12px}
+  .row .name{flex:1;min-width:140px;font-weight:800;font-size:17px}
+  .row .name small{display:block;font-size:12px;opacity:.6}
+  .row .btn{min-width:48px;height:48px;padding:0 12px;font-size:18px}
+  .row .btn.rec{background:var(--coral);border-color:var(--coral)}
 </style>
 </head>
 <body>
@@ -306,6 +329,7 @@
 <nav id="menu" class="menu" role="dialog" aria-modal="true" aria-label="Meny" hidden>
   <div class="menuhead"><b>Meny</b><button class="menuclose" id="menuClose" aria-label="Stäng menyn">✕</button></div>
   <button class="menuitem" id="sound" role="switch" aria-checked="true"><span id="soundIcon">🔊</span>Ljud<em class="switch" aria-hidden="true"></em></button>
+  <button class="menuitem hold" id="adultOpen"><span>🎤</span>Vuxenläge<small>Håll in 3 s</small></button>
   <hr>
   <button class="menuitem reset" id="reset"><span>↻</span><span class="rtxt" id="resetTxt">Börja om</span></button>
   <div class="confirm" id="resetConfirm" hidden>
@@ -313,6 +337,19 @@
     <div><button class="btn" id="resetNo">Avbryt</button><button class="btn danger" id="resetYes">Ja</button></div>
   </div>
 </nav>
+<div id="adult" role="dialog" aria-modal="true" aria-label="Vuxenläge" hidden>
+  <div class="menuhead"><b>Vuxenläge</b><button class="menuclose" id="adultClose" aria-label="Stäng vuxenläget">✕</button></div>
+  <div class="tabs hometabs" id="adultTabs">
+    <button data-tab="words">Ord</button><button data-tab="letters">Bokstäver</button><button data-tab="phrases">Meningar</button>
+  </div>
+  <form class="addform" id="addForm" autocomplete="off">
+    <input id="newWord" maxlength="10" placeholder="Nytt ord" aria-label="Nytt ord">
+    <input id="newEmoji" maxlength="8" placeholder="🙂" aria-label="Emoji (valfritt)">
+    <button class="btn primary">Lägg till</button>
+  </form>
+  <div id="adultMsg" role="status"></div>
+  <div id="adultList"></div>
+</div>
 <div id="installBar" role="dialog" aria-label="Spara appen på hemskärmen">
   <div class="instTxt"><b>📲 Spara appen på hemskärmen</b><span id="instMsg">Då startar den snabbare och funkar utan internet.</span></div>
   <button class="btn primary instBtn" id="instAdd">Lägg till</button>
@@ -439,13 +476,19 @@ function unlock(){
 }
 document.addEventListener("pointerdown", unlock, {once:true});
 
-function say(text, rate=0.85){
+/* parts = [[nyckel, text], ...]. Finns en inspelning spelas den, annars datorrösten. */
+function say(text, rate=0.85, parts){
+  stopAudio();
   showSpeaking(Math.max(1200, text.length*95));
-  if(!TTS || !soundOn) return;
+  if(!soundOn) return;
+  if(hasClip(parts)){ if(TTS) speechSynthesis.cancel(); playSequence(parts, rate, 150); return; }
+  if(!TTS) return;
   unlock();
   try{
     speechSynthesis.cancel();
+    const token = playToken;
     setTimeout(()=>{
+      if(token !== playToken) return;
       const u = new SpeechSynthesisUtterance(text);
       if(svVoice) u.voice = svVoice;
       u.lang = "sv-SE"; u.rate = rate; u.pitch = 1.05;
@@ -472,12 +515,19 @@ function showSpeaking(ms){
   speakTimer = setTimeout(()=>{ b.classList.remove("speaking"); c && c.classList.remove("speaking"); }, ms);
 }
 /* Punkten tvingar fram bokstavsljudet istället för engelskt uttal */
-function sayLetter(l){ say(l + "."); }
+function sayLetter(l){ say(l + ".", 0.85, [["l:"+l, l+"."]]); }
 
 /* Ljudar ut ett ord: hela ordet, paus, sedan en bokstav i taget med paus emellan */
 let spellTimers = [];
 function sayWordAndSpell(w){
-  spellTimers.forEach(clearTimeout); spellTimers = [];
+  stopSpelling();
+  const parts = [["w:"+w, w+"."]].concat(w.split("").map(l=>["l:"+l, l+"."]));
+  if(soundOn && hasClip(parts)){
+    stopAudio(); if(TTS) speechSynthesis.cancel();
+    showSpeaking(1200 + w.length*900);
+    playSequence(parts, 0.8, CONFIG.speech.betweenLetters);
+    return;
+  }
   say(w + ".");
   let t = CONFIG.speech.beforeSpelling + w.length * 90;
   w.split("").forEach(l=>{
@@ -485,7 +535,75 @@ function sayWordAndSpell(w){
     t += CONFIG.speech.betweenLetters;
   });
 }
-function sayLetterAndWord(l, word){ say(l + " som i " + word + "."); }
+function sayLetterAndWord(l, word){
+  const text = l + " som i " + word + ".";
+  say(text, 0.85, [["s:"+l, text]]);
+}
+
+/* ============ EGNA INSPELNINGAR ============
+   Ljudet sparas i webbläsarens databas (IndexedDB), bara på den här enheten. */
+const clips = new Map();
+let playToken = 0, source = null;
+const db = new Promise((ok, fail)=>{
+  const r = indexedDB.open("alfabet-inspelningar", 1);
+  r.onupgradeneeded = ()=> r.result.createObjectStore("clips");
+  r.onsuccess = ()=> ok(r.result);
+  r.onerror = ()=> fail(r.error);
+});
+db.then(d=>{
+  const c = d.transaction("clips").objectStore("clips").openCursor();
+  c.onsuccess = ()=>{ const cur = c.result; if(cur){ clips.set(cur.key, cur.value); cur.continue(); } };
+}).catch(()=>{});
+/* value = {data:ArrayBuffer}; null tar bort */
+async function storeClip(key, value){
+  const d = await db;
+  await new Promise((ok, fail)=>{
+    const t = d.transaction("clips","readwrite");
+    value ? t.objectStore("clips").put(value, key) : t.objectStore("clips").delete(key);
+    t.oncomplete = ok; t.onerror = t.onabort = ()=> fail(t.error);
+  });
+  value ? clips.set(key, value) : clips.delete(key);
+}
+function hasClip(parts){ return !!parts && parts.some(p=>clips.has(p[0])); }
+function stopAudio(){
+  playToken++;
+  if(source){ try{ source.stop(); }catch(e){} source = null; }
+}
+/* Web Audio i stället för <audio>: iPad blockerar annars uppspelning utan tryck */
+async function playClip(key, token){
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if(actx.state !== "running") actx.resume();
+  const buf = await actx.decodeAudioData(clips.get(key).data.slice(0));
+  if(token !== playToken) return;
+  await new Promise(ok=>{
+    source = actx.createBufferSource();
+    source.buffer = buf; source.connect(actx.destination);
+    source.onended = ok; source.start();
+    setTimeout(ok, buf.duration*1000 + 500);
+  });
+}
+function speakTTS(text, rate){
+  return new Promise(ok=>{
+    if(!TTS) return ok();
+    const u = new SpeechSynthesisUtterance(text);
+    if(svVoice) u.voice = svVoice;
+    u.lang = "sv-SE"; u.rate = rate; u.pitch = 1.05;
+    u.onend = u.onerror = ok;
+    speechSynthesis.resume(); speechSynthesis.speak(u);
+    setTimeout(ok, 1000 + text.length*120);
+  });
+}
+async function playSequence(parts, rate, gap){
+  const token = playToken;
+  for(const [key, text] of parts){
+    if(token !== playToken) return;
+    try{
+      if(clips.has(key)) await playClip(key, token);
+      else await speakTTS(text, rate);
+    }catch(e){ if(token === playToken) await speakTTS(text, rate); }
+    await new Promise(ok=>setTimeout(ok, gap));
+  }
+}
 
 /* ============ FRAMSTEG ============ */
 const KEY = "alfabet-progress", WKEY = "alfabet-ord", SKEY = "alfabet-ljud";
@@ -1043,10 +1161,10 @@ fb.addEventListener("click", e=>{
   else if(act === "nextword"){ fbHide(); openWord(val); }
   else if(act === "reword"){ fbHide(); openWord(activeWord[0]); }
 });
-function stopSpelling(){ spellTimers.forEach(clearTimeout); spellTimers = []; }
+function stopSpelling(){ spellTimers.forEach(clearTimeout); spellTimers = []; stopAudio(); }
 function fbHide(){ clearTimeout(fbTimer); fb.classList.remove("on"); }
 document.getElementById("check").onclick = ()=>{
-  if(!hasInk){ say("Rita bokstaven först"); fbShow('<div class="badge again hint">✏️</div><div class="fbmsg">Rita '+current+' först</div>'+
+  if(!hasInk){ say("Rita bokstaven först", 0.85, [["p:draw","Rita bokstaven först"]]); fbShow('<div class="badge again hint">✏️</div><div class="fbmsg">Rita '+current+' först</div>'+
       '<div class="fbrow"><button class="btn primary icon" data-act="ok" aria-label="Okej">✓</button></div>',
       {ms:CONFIG.autoClose.empty, then:fbHide}); return; }
   const res = recognise();
@@ -1060,7 +1178,7 @@ async function win(){
     successSound();
     renderStrip();
     if(wIdx < activeWord[0].length){
-      say(activeWord[0][wIdx] + ".");
+      sayLetter(activeWord[0][wIdx]);
       setTimeout(setLetterInWord, 350);
       return;
     }
@@ -1069,7 +1187,8 @@ async function win(){
     const award = awardHit(before, doneWords.size, "words");
     current = activeWord[0][0];
     confettiBurst();
-    setTimeout(()=> say("Bra! Du skrev " + activeWord[0] + "."), 420);
+    const word = activeWord[0];
+    setTimeout(()=> say("Bra! Du skrev " + word + ".", 0.85, [["p:word","Bra! Du skrev"],["w:"+word, word+"."]]), 420);
     const nw = (WORDS.find(w=>!doneWords.has(w[0])) || WORDS[0])[0];
     fbShow('<div class="stars"><i>⭐</i><i>⭐</i><i>⭐</i></div>'+
       (award ? '<div class="badge win" style="font-size:64px">'+award+'</div><div class="fbmsg">Ny figur!</div>'
@@ -1085,9 +1204,11 @@ async function win(){
   const next = nextUnlearned(current);
   successSound();
   confettiBurst();
-  setTimeout(()=> say("Rätt! Det är ett " + current + "."), 420);
+  const letter = current;
+  setTimeout(()=> say("Rätt! Det är ett " + letter + ".", 0.85, [["p:right","Rätt! Det är ett"],["l:"+letter, letter+"."]]), 420);
   if(award){
-    setTimeout(()=> say("Du fick en ny figur!"), 900);
+    /* väntar så att berömmet hinner klart */
+    setTimeout(()=> say("Du fick en ny figur!", 0.85, [["p:award","Du fick en ny figur!"]]), 2600);
     fbShow('<div class="stars"><i>⭐</i><i>⭐</i><i>⭐</i></div>'+
       '<div class="badge win" style="font-size:64px">'+award+'</div>'+
       '<div class="fbmsg">Ny figur! '+done.size+' stjärnor</div>'+
@@ -1104,7 +1225,7 @@ async function win(){
 }
 function lose(res){
   tries++;
-  say("Nästan! Prova igen.");
+  say("Nästan! Prova igen.", 0.85, [["p:again","Nästan! Prova igen."]]);
   let extra = '<button class="btn icon" data-act="guide" aria-label="Visa mall">👁</button>';
   if(tries >= CONFIG.triesBeforeOverride) extra += '<button class="btn icon" data-act="force" aria-label="Jag ritade rätt">⭐</button>';
   fbShow('<div class="badge again">'+current+'</div>'+
@@ -1113,6 +1234,148 @@ function lose(res){
     '<button class="btn primary icon" data-act="retry" aria-label="Rita igen">✏️</button></div>',
     {ms:CONFIG.autoClose.retry, then:()=>{ fbHide(); clearPad(); }});
 }
+
+/* ============ EGNA ORD ============ */
+const OWNKEY = "alfabet-egna-ord", WORD_RE = /^[A-ZÅÄÖ]{1,10}$/;
+let ownWords = [];
+try{
+  ownWords = JSON.parse(localStorage.getItem(OWNKEY) || "[]")
+    .filter(([w])=> WORD_RE.test(w) && !WORDS.some(r=>r[0]===w));
+}catch(e){ ownWords = []; }
+ownWords.forEach(r=>WORDS.push(r));
+/* sista figuren (kronan) kräver alltid alla ord */
+function syncWords(){ AWARDS.words[AWARDS.words.length-1][0] = WORDS.length; }
+function saveWords(){
+  localStorage.setItem(OWNKEY, JSON.stringify(ownWords));
+  syncWords(); buildGrid();
+}
+syncWords();
+
+/* ============ VUXENLÄGE ============ */
+const PHRASES = [["p:right","Rätt! Det är ett"],["p:word","Bra! Du skrev"],["p:again","Nästan! Prova igen."],
+  ["p:draw","Rita bokstaven först"],["p:award","Du fick en ny figur!"]];
+const adult = document.getElementById("adult"), adultList = document.getElementById("adultList"),
+      adultMsg = document.getElementById("adultMsg"), addForm = document.getElementById("addForm");
+let adultTab = "words", recording = null;
+const esc = t => String(t).replace(/[&<>"]/g, c=>"&#"+c.charCodeAt(0)+";");
+
+function adultRows(){
+  if(adultTab === "words") return WORDS.map(([w,em])=>({key:"w:"+w, text:w, label:em+" "+w, own:ownWords.some(r=>r[0]===w) ? w : null}));
+  if(adultTab === "letters") return LETTERS.flatMap(([l,w])=>[
+    {key:"l:"+l, text:l+".", label:l}, {key:"s:"+l, text:l+" som i "+w+".", label:l+" som i "+w}]);
+  return PHRASES.map(([key,text])=>({key, text, label:text}));
+}
+function renderAdult(){
+  document.querySelectorAll("#adultTabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===adultTab));
+  addForm.style.display = adultTab === "words" ? "flex" : "none";
+  const top = adultList.scrollTop;
+  adultList.innerHTML = "";
+  adultRows().forEach(r=>{
+    const has = clips.has(r.key), rec = recording && recording.key === r.key;
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = '<div class="name">'+esc(r.label)+'<small>'+(rec ? "● Spelar in …" : has ? "✓ Din röst" : "Datorrösten")+'</small></div>'+
+      '<button class="btn'+(rec?' rec':'')+'" data-do="rec" aria-label="'+(rec?"Stoppa inspelningen":"Spela in")+'">'+(rec?'⏹':'🎤')+'</button>'+
+      '<button class="btn" data-do="play" aria-label="Lyssna">▶️</button>'+
+      (has ? '<button class="btn" data-do="del" aria-label="Ta bort inspelningen">🗑️</button>' : '')+
+      (r.own ? '<button class="btn" data-do="word" aria-label="Ta bort ordet">Ta bort ord</button>' : '');
+    row.onclick = e=>{
+      const b = e.target.closest("[data-do]");
+      if(!b) return;
+      const act = b.dataset.do;
+      if(act === "rec") rec ? stopRecording() : startRecording(r.key);
+      else if(act === "play"){ stopSpelling(); if(TTS) speechSynthesis.cancel(); unlock(); playSequence([[r.key, r.text]], 0.85, 0); }
+      else if(!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "Säker?"; }
+      else if(act === "del") storeClip(r.key, null).then(renderAdult, ()=> adultMsg.textContent = "Kunde inte ta bort.");
+      else removeWord(r.own);
+    };
+    adultList.appendChild(row);
+  });
+  adultList.scrollTop = top;
+}
+async function removeWord(w){
+  ownWords = ownWords.filter(r=>r[0]!==w);
+  WORDS.splice(WORDS.findIndex(r=>r[0]===w), 1);
+  doneWords.delete(w);
+  await saveProgress();
+  await storeClip("w:"+w, null).catch(()=>{});
+  saveWords(); renderAdult();
+}
+addForm.onsubmit = e=>{
+  e.preventDefault();
+  const w = document.getElementById("newWord").value.trim().toUpperCase();
+  const em = document.getElementById("newEmoji").value.trim() || "📝";
+  if(!WORD_RE.test(w)){ adultMsg.textContent = "Skriv 1–10 bokstäver (A–Ö), utan mellanslag."; return; }
+  if(WORDS.some(r=>r[0]===w)){ adultMsg.textContent = w + " finns redan."; return; }
+  const row = [w, esc(em)];
+  ownWords.push(row); WORDS.push(row);
+  try{ saveWords(); }catch(err){ adultMsg.textContent = "Kunde inte spara ordet."; return; }
+  addForm.reset(); renderAdult();
+  adultMsg.textContent = w + " är tillagt. Tryck 🎤 för att spela in.";
+  adultList.scrollTop = adultList.scrollHeight;
+};
+
+async function startRecording(key){
+  if(recording) return;
+  if(!navigator.mediaDevices || !window.MediaRecorder){ adultMsg.textContent = "Den här webbläsaren kan inte spela in."; return; }
+  stopSpelling(); if(TTS) speechSynthesis.cancel();
+  const me = recording = {key, chunks:[]};
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){
+    recording = null;
+    adultMsg.textContent = "Ingen mikrofon. Tillåt mikrofonen i webbläsarens inställningar.";
+    return;
+  }
+  const release = ()=> stream.getTracks().forEach(t=>t.stop());
+  if(recording !== me){ release(); return; }
+  try{
+    const mr = me.mr = new MediaRecorder(stream);
+    mr.ondataavailable = e=> me.chunks.push(e.data);
+    mr.onstop = async ()=>{
+      clearTimeout(me.timer); release();
+      if(recording === me) recording = null;
+      if(me.discard) return;
+      try{
+        const blob = new Blob(me.chunks, {type:mr.mimeType});
+        await storeClip(key, {data: await blob.arrayBuffer()});
+        adultMsg.textContent = "Sparat ✓";
+      }catch(e){ adultMsg.textContent = "Kunde inte spara inspelningen."; }
+      renderAdult();
+    };
+    mr.start();
+  }catch(e){ release(); recording = null; adultMsg.textContent = "Kunde inte starta inspelningen."; return; }
+  me.timer = setTimeout(stopRecording, 6000);
+  adultMsg.textContent = "Prata nu. Tryck ⏹ när du är klar.";
+  renderAdult();
+}
+function stopRecording(){
+  if(recording && recording.mr && recording.mr.state !== "inactive") recording.mr.stop();
+}
+function openAdult(){
+  closeMenu(); adultMsg.textContent = ""; adult.hidden = false; renderAdult();
+}
+function closeAdult(){
+  if(recording){ recording.discard = true; stopRecording(); recording = null; }
+  stopSpelling(); if(TTS) speechSynthesis.cancel();
+  adult.hidden = true;
+}
+document.getElementById("adultClose").onclick = closeAdult;
+document.getElementById("adultTabs").onclick = e=>{
+  const b = e.target.closest("[data-tab]");
+  if(!b || recording) return;
+  adultTab = b.dataset.tab; adultMsg.textContent = ""; adultList.scrollTop = 0; renderAdult();
+};
+(function(){
+  const b = document.getElementById("adultOpen");
+  let timer = null;
+  const start = ()=>{ if(timer) return; b.classList.add("holding"); timer = setTimeout(()=>{ cancel(); openAdult(); }, 3000); };
+  const cancel = ()=>{ clearTimeout(timer); timer = null; b.classList.remove("holding"); };
+  b.addEventListener("pointerdown", start);
+  ["pointerup","pointercancel","pointerleave","blur","keyup"].forEach(ev=>b.addEventListener(ev, cancel));
+  b.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); start(); } });
+  b.addEventListener("contextmenu", e=>e.preventDefault());
+})();
 
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ templates=null; });
 syncTabs();

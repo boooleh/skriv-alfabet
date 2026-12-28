@@ -1,5 +1,5 @@
 /* Cache-first: appen ska starta även utan nät */
-const CACHE = "alfabetet-v13";
+const CACHE = "alfabetet-v14";
 const FILES = ["./", "./index.html", "./manifest.webmanifest",
                "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
