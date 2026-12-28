@@ -400,6 +400,30 @@ body{background:var(--bg);color:var(--text)}
 @media (min-width:821px){.card{display:flex;flex-direction:column;align-items:center;gap:10px}.card .word{text-align:center}.speak{align-self:center}
 .tool .btn.icon:not(.big){width:60px;height:60px}.tool .btn.icon.big{width:150px;height:70px}}
 </style>
+<style id="practice-v2">
+#practice .card{padding:10px 10px 10px 12px;justify-content:flex-start;cursor:pointer}
+#practice .card .word{flex:1}
+.speak{width:52px!important;height:52px}
+.boardwrap{background:transparent;box-shadow:none;border:0;border-radius:0;overflow:visible}
+.canvasbox{margin:0 0 5px;background:#fff;border-radius:26px;box-shadow:0 5px 0 var(--edge),var(--shadow)}
+.tools{padding:12px 0 4px!important;align-items:flex-start}
+.tool .btn.icon{width:56px;height:56px}
+.tool .btn.icon.big{width:132px;height:56px}
+@media (max-width:389px){.tool .btn.icon{width:48px;height:48px}.tool .btn.icon.big{width:104px;height:48px}}
+</style>
+<style id="header-v3">
+#practice .side{display:none}
+#practice .practice{grid-template-columns:1fr;grid-template-rows:1fr}
+#practice .home-top{gap:8px;flex-wrap:nowrap}
+#practice #back{width:48px;height:48px;flex:none}
+#practice .card{flex:1;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;height:52px;padding:0 6px;border-radius:999px}
+#practice .card .emoji{width:40px;height:40px;font-size:22px!important}
+#practice .card .word{flex:1;font-size:18px!important;line-height:1.15;text-align:left;margin:0}
+#practice .speak{width:40px!important;height:40px;flex:none;margin:0}
+#practice .speak svg{width:22px;height:22px}
+#counter2{display:inline-block;padding:12px 12px;white-space:nowrap}
+@media (max-width:389px){#practice .card .word{font-size:15px!important}#practice .card .emoji{width:34px;height:34px;font-size:19px!important}}
+</style>
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -427,15 +451,15 @@ body{background:var(--bg);color:var(--text)}
   <section id="practice" class="screen">
     <div class="home-top">
       <button class="btn ghost icon" id="back" aria-label="Tillbaka till startsidan" title="Hem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button>
+      <div class="card">
+          <div class="emoji" id="emoji">🐒</div>
+          <div class="word" id="word"><b>A</b> som i Apa</div>
+          <button class="btn speak" id="speak" aria-label="Hör bokstaven" title="Hör bokstaven"></button>
+        </div>
       <div class="progress"><span id="counter2">⭐ 0/29</span></div>
     </div>
     <div class="practice">
       <div class="side">
-        <div class="card">
-          <div class="emoji" id="emoji">🐒</div>
-          <div class="word" id="word"><b>A</b> som i Apa</div>
-        </div>
-        <button class="btn speak" id="speak" aria-label="Hör bokstaven" title="Hör bokstaven"></button>
         <div class="spacer"></div>
       </div>
       <div class="boardwrap">
@@ -895,7 +919,7 @@ function renderProgress(){
   const set = mode==="words" ? doneWords : done;
   const total = mode==="words" ? WORDS.length : LETTERS.length;
   const txt = "⭐ " + set.size + "/" + total;
-  counter.textContent = txt; counter2.textContent = txt;
+  counter.textContent = txt; counter2.textContent = "⭐ " + set.size;
   barfill.style.width = (set.size/total*100) + "%";
   const cont = document.getElementById("continue");
   if(mode === "words"){
@@ -1007,7 +1031,9 @@ function openLetter(l){
   updateSpeakBtn();
   setTimeout(()=>sayLetterAndWord(l, row[1]), 120);
 }
-document.getElementById("speak").onclick = ()=>{
+document.querySelector("#practice .card").onclick = ()=> document.getElementById("speak").click();
+document.getElementById("speak").onclick = e=>{
+  e.stopPropagation();
   if(activeWord) sayWordAndSpell(activeWord[0]);
   else sayLetter(current);
 };
@@ -1151,10 +1177,26 @@ function recognise(){
 }
 
 /* ============ MALLEN ============ */
+/* lägger bokstaven mitt i ritytan, oavsett form */
+function centerGuide(list){
+  let x0=Infinity, y0=Infinity, x1=-Infinity, y1=-Infinity;
+  const el = document.createElementNS("http://www.w3.org/2000/svg","path");
+  list.forEach(d=>{
+    el.setAttribute("d", d);
+    const len = el.getTotalLength();
+    for(let i=0;i<=40;i++){
+      const p = el.getPointAtLength(len*i/40);
+      x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y);
+    }
+  });
+  const w = 100, h = Math.max(122, y1-y0+24);
+  document.getElementById("guide").setAttribute("viewBox", [(x0+x1-w)/2, (y0+y1-h)/2, w, h].join(" "));
+}
 function setGuide(letter){
   const g = document.getElementById("guidepaths");
   const dot = document.getElementById("startdot");
   const list = PATHS[letter] || [];
+  centerGuide(list);
   g.innerHTML = list.map(d=>'<path d="'+d+'"></path>').join("");
   const paths = [...g.querySelectorAll("path")];
   if(paths.length){
