@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Skriv alfabetet</title>
-<meta name="theme-color" content="#5C1338">
+<meta name="theme-color" content="#FAF8FF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Alfabetet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -263,6 +263,143 @@
   .row .btn{min-width:48px;height:48px;padding:0 12px;font-size:18px}
   .row .btn.rec{background:var(--coral);border-color:var(--coral)}
 </style>
+<style id="theme">
+/* ===== 1. Tokens: färger efter vad de gör ===== */
+:root{
+  --bg:#FFFAFC; --surface:#FFFFFF; --border:#F4E3EC;
+  --text:#3A2E3F; --text-muted:#776A7C;
+  --primary:#F266AE; --primary-strong:#B8266E; --primary-soft:#FDE7F2;
+  --secondary:#B9A2F2; --secondary-strong:#6B4FB8; --secondary-soft:#F2EEFD;
+  --radius-s:14px; --radius-m:22px; --radius-pill:999px;
+  --shadow:0 2px 10px rgba(122,62,98,.07); --shadow-lift:0 5px 16px rgba(242,102,174,.32);
+  /* gamla variabelnamn pekar hit */
+  --board:var(--surface); --board-deep:var(--bg); --chalk:var(--text);
+  --sun:var(--primary); --mint:var(--secondary); --coral:var(--primary-strong);
+}
+body{background:var(--bg);color:var(--text)}
+/* ===== 2. Knappar: primär, sekundär ===== */
+.btn{background:var(--secondary-soft);border:2px solid transparent;color:var(--secondary-strong)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:var(--shadow-lift)}
+.btn.icon.active{background:var(--secondary);border-color:var(--secondary);color:var(--text)}
+.btn.danger,.btn.rec{background:var(--primary-strong);border-color:var(--primary-strong);color:#fff}
+.tool .lbl{opacity:1;color:var(--text-muted)}
+.btn:focus-visible,.menubtn:focus-visible,.menuitem:focus-visible,.menuclose:focus-visible{outline-color:var(--secondary-strong)}
+/* ===== 3. Toppen: flikar, meny, framsteg ===== */
+.tabs{background:var(--primary-soft);padding:4px;gap:2px}
+.tabs button,.tabs button.on{color:var(--text-muted);opacity:1;box-shadow:none}
+.tabs button.on{background:var(--surface);color:var(--primary-strong);box-shadow:var(--shadow)}
+.toprow .tabs{flex:1;min-width:0}
+.toprow .hometabs button{padding:10px 2px;font-size:15px}
+.menubtn,.menuclose{background:var(--surface);border:1px solid var(--border);color:var(--text);box-shadow:var(--shadow)}
+#continue{display:none!important}
+.goalrow .track{flex-direction:row;align-items:center;gap:10px}
+.goalrow .rail{flex:1;min-width:0}
+.goalrow #counter{align-self:center}
+.goalrow.listen #counter{align-self:center}
+#counter,#counter2{opacity:1;color:var(--text-muted)}
+.bar{background:var(--secondary-soft)} .bar i{background:var(--secondary)}
+.marks span{background:var(--surface);border-color:var(--secondary-soft)}
+.marks span.won{background:var(--secondary);border-color:var(--secondary)}
+.marks span.locked::after{background:rgba(255,255,255,.45)}
+/* ===== 4. Kort ===== */
+.tile,.card,.boardwrap,.row{background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);color:var(--text)}
+.tile{border-radius:var(--radius-m)}
+.tile.done{background:var(--secondary-soft);border:2px solid var(--secondary);color:var(--text)}
+.tile.listen.playing{background:var(--primary);border-color:var(--primary);color:#fff}
+.card .word b{color:var(--primary-strong)}
+.speak.speaking{background:var(--secondary);border-color:var(--secondary);color:var(--text)}
+.slot{border-color:var(--border);color:var(--text-muted)}
+.slot.now{border-color:var(--primary);color:var(--primary-strong);box-shadow:0 0 0 4px var(--primary-soft)}
+.slot.filled{background:var(--secondary);border-color:var(--secondary);color:var(--text)}
+/* ===== 5. Ritytan ===== */
+#guidepaths path{stroke:#F6D3E6}
+#startdot{fill:var(--primary);opacity:1}
+/* ===== 6. Återkoppling ===== */
+.feedback{background:rgba(58,46,63,.35)}
+.fbcard{background:var(--surface);border:0;box-shadow:0 20px 50px rgba(58,46,63,.22)}
+.fbclose{background:var(--secondary-soft);color:var(--secondary-strong)}
+.badge.win{background:var(--secondary-soft);color:var(--secondary-strong);box-shadow:0 0 0 8px rgba(185,162,242,.22)}
+.badge.again{color:var(--primary-strong);border-color:var(--primary)}
+.fbmsg{opacity:1}
+.fbtimer{background:var(--secondary-soft)} .fbtimer i{background:var(--secondary)}
+.fbtimer.paused i{background:var(--border)}
+.fbrow{border-top-color:var(--border)}
+/* ===== 7. Meny, vuxenläge, banner ===== */
+.menuback{background:rgba(58,46,63,.3)}
+.menu{background:var(--bg);border-left:1px solid var(--border);box-shadow:-10px 0 30px rgba(58,46,63,.14)}
+.menulbl{opacity:1;color:var(--text-muted)}
+.menu hr{border-top-color:var(--border)}
+.menuitem.hold small,.row .name small{opacity:1;color:var(--text-muted)}
+.menuitem.hold::before{background:var(--primary)}
+.switch{background:#DDD3E0} .switch::after{background:#fff}
+#sound[aria-checked="true"] .switch{background:var(--primary)}
+#sound[aria-checked="true"] .switch::after{background:#fff}
+.confirm{background:var(--surface);border:1px solid var(--border)}
+.confirm .btn{color:var(--secondary-strong)} .confirm .btn.danger{color:#fff}
+.addform input{background:var(--surface);border:1px solid #DCC3D3;color:var(--text)}
+#adultMsg{color:var(--primary-strong)}
+#installBar{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+#installBar .instClose{background:var(--secondary-soft);color:var(--secondary-strong)}
+@media (max-width:389px){.toprow .hometabs button{font-size:13px}}
+/* ===== 8. Stil från drakappen ===== */
+:root{--bg:#F7F5FB;--surface:#FFFFFF;--border:#EEEBF7;--edge:#DDD8EE;--text:#1F1B35;--text-muted:#66627E;
+  --primary:#5443D6;--primary-strong:#5443D6;--primary-soft:#ECEAF4;--secondary:#998AEA;--secondary-strong:#5443D6;--secondary-soft:#ECEAF4;
+  --pink:#F0A3B1;--navy:#322580;--shadow:0 6px 18px rgba(50,37,128,.06);--shadow-lift:0 5px 0 #392BA8}
+.tile,.card,.boardwrap,.row{border:0;box-shadow:0 5px 0 var(--edge),var(--shadow)}
+.grid{gap:14px 12px;padding:4px 4px 10px}
+.tile{color:var(--primary)}
+.tile.done{background:var(--secondary);border:0;color:#1F1B35;box-shadow:0 5px 0 #7565CC}
+.tile.listen.playing{background:var(--primary);color:#fff}
+.tile.word{color:var(--primary);padding:12px 6px}
+.tile .em{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pink);font-size:28px!important}
+.tile:nth-child(3n+2) .em{background:var(--secondary)} .tile:nth-child(3n) .em{background:var(--navy)}
+.tabs{background:var(--surface);box-shadow:var(--shadow);border-radius:22px}
+.tabs button.on{background:var(--primary-soft);color:var(--primary);box-shadow:none;border-radius:18px}
+.menubtn,.menuclose{border:0;box-shadow:0 4px 0 var(--edge);color:var(--primary)}
+.btn{box-shadow:0 4px 0 var(--edge);background:var(--surface);color:var(--primary)}
+.btn.primary{background:var(--primary);color:#fff;box-shadow:var(--shadow-lift)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.btn.icon.active{background:var(--secondary);border-color:var(--secondary);color:#1F1B35;box-shadow:0 4px 0 #7565CC}
+.btn svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#counter2{background:var(--surface);border-radius:999px;padding:8px 16px;color:var(--text);box-shadow:0 4px 0 var(--edge)}
+.card .emoji{width:64px;height:64px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;font-size:36px!important;flex:none}
+.card .word{color:var(--primary);font-size:24px!important;text-align:left}
+.card .word b{color:var(--primary)}
+.speak{width:64px!important;height:64px;padding:0!important;border-radius:50%;flex:none}
+.speak.speaking{background:var(--secondary);color:#1F1B35}
+.tools{padding:0 14px 16px;align-items:flex-end}
+.tool .btn.icon{border-radius:18px;background:var(--primary-soft);box-shadow:none}
+.tool .btn.icon.active{background:var(--secondary)}
+.tool .btn.icon.big{width:132px;height:64px;border-radius:999px;background:var(--primary);color:#fff;box-shadow:var(--shadow-lift);gap:8px;font-size:22px}
+.tool:has(.big) .lbl{display:none}
+#guidepaths path{stroke:#DFDAF5}
+#startdot{fill:#E8798D}
+.tools{flex-wrap:nowrap;gap:8px}.tools .left{gap:8px}
+.tool .btn.icon{width:50px;height:50px}.tool .btn.icon.big{width:120px;height:60px}
+@media (max-width:389px){.tool .btn.icon{width:44px;height:44px}.tool .btn.icon.big{width:96px;font-size:18px}.tools{padding:0 10px 14px}}
+/* ===== 9. Inga grå toner ===== */
+:root{--bg:#FFF7FC;--edge:#D8CCFF;--border:#F1E8FF;--text:#2A1A5E;--text-muted:#6B52B5;--primary-soft:#EFE8FF;--secondary-soft:#EFE8FF;
+  --shadow:0 6px 18px rgba(120,80,230,.09)}
+.marks span.locked{filter:none;background:#fff;font-size:13px}
+.marks span.locked::after{background:rgba(239,232,255,.45)}
+.slot{background:#FBF8FF;border-color:#D8CCFF}
+.feedback,.menuback{background:rgba(84,67,214,.32)}
+.switch{background:#D8CCFF}
+.addform input{border-color:#D8CCFF}
+.addform input::placeholder{color:#8E78CC}
+/* ===== 10. Sekundära knappar: bara kontur ===== */
+.btn:not(.primary):not(.rec):not(.danger),.tool .btn.icon:not(.big),.menubtn,.menuclose,.fbclose{background:transparent;border:2px solid var(--secondary);color:var(--primary);box-shadow:none}
+.btn.icon.active,.tool .btn.icon.active{background:var(--secondary);border:2px solid var(--secondary);color:#1F1B35;box-shadow:none}
+.speak.speaking{background:var(--secondary)!important;color:#1F1B35!important}
+/* ===== 11. Ljus ljuslila bakgrund ===== */
+:root{--bg:#FAF8FF}
+/* ===== 12. Hem och ljud: fyllda ===== */
+#practice #back,#practice #speak{background:var(--secondary-soft)!important;border:2px solid transparent!important;color:var(--primary)!important}
+#practice #speak.speaking{background:var(--secondary)!important;color:#1F1B35!important}
+/* ===== 13. iPad och dator ===== */
+@media (min-width:821px){.card{display:flex;flex-direction:column;align-items:center;gap:10px}.card .word{text-align:center}.speak{align-self:center}
+.tool .btn.icon:not(.big){width:60px;height:60px}.tool .btn.icon.big{width:150px;height:70px}}
+</style>
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -270,13 +407,12 @@
 
   <section id="home" class="screen on">
     <div class="toprow">
-      <h1>Skriv <span>alfabetet</span></h1>
-      <button class="menubtn" id="menuOpen" aria-label="Öppna menyn" aria-haspopup="dialog" aria-expanded="false">☰</button>
-    </div>
     <div class="tabs hometabs" id="tabs">
-      <button id="tab-letters" class="on" aria-label="Öva bokstäver">🔤 Bokstäver</button>
-      <button id="tab-words" aria-label="Öva ord">📖 Ord</button>
-      <button id="tab-listen" aria-label="Lyssna på bokstäverna">🔊 Lyssna</button>
+      <button id="tab-letters" class="on" aria-label="Öva bokstäver">Bokstäver</button>
+      <button id="tab-words" aria-label="Öva ord">Ord</button>
+      <button id="tab-listen" aria-label="Lyssna på bokstäverna">Lyssna</button>
+    </div>
+      <button class="menubtn" id="menuOpen" aria-label="Öppna menyn" aria-haspopup="dialog" aria-expanded="false">☰</button>
     </div>
     <div class="goalrow" id="goalrow">
       <button class="continue" id="continue">Fortsätt <span class="next" id="nextletter">A</span></button>
@@ -290,7 +426,7 @@
 
   <section id="practice" class="screen">
     <div class="home-top">
-      <button class="btn ghost icon" id="back" aria-label="Tillbaka till startsidan" title="Hem">🏠</button>
+      <button class="btn ghost icon" id="back" aria-label="Tillbaka till startsidan" title="Hem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button>
       <div class="progress"><span id="counter2">⭐ 0/29</span></div>
     </div>
     <div class="practice">
@@ -314,11 +450,11 @@
         </div>
         <div class="tools">
           <div class="left">
-            <span class="tool"><button class="btn ghost icon" id="undo" aria-label="Ångra sista strecket">↶</button><span class="lbl">Ångra</span></span>
-            <span class="tool"><button class="btn ghost icon" id="clear" aria-label="Sudda allt">🧽</button><span class="lbl">Sudda</span></span>
-            <span class="tool"><button class="btn ghost icon" id="guidetoggle" aria-pressed="true" aria-label="Visa mall att följa">👁</button><span class="lbl">Mall</span></span>
+            <span class="tool"><button class="btn ghost icon" id="undo" aria-label="Ångra sista strecket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"/></svg></button><span class="lbl">Ångra</span></span>
+            <span class="tool"><button class="btn ghost icon" id="clear" aria-label="Sudda allt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l9-9 7 7-7 7H9zM9 11l6 6"/></svg></button><span class="lbl">Sudda</span></span>
+            <span class="tool"><button class="btn ghost icon" id="guidetoggle" aria-pressed="true" aria-label="Visa mall att följa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><span class="lbl">Mall</span></span>
           </div>
-          <span class="tool"><button class="btn primary icon big" id="check" aria-label="Klar, titta på min bokstav">👀</button><span class="lbl">Klar</span></span>
+          <span class="tool"><button class="btn primary icon big" id="check" aria-label="Klar, titta på min bokstav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Klar</button><span class="lbl">Klar</span></span>
         </div>
       </div>
     </div>
@@ -503,7 +639,7 @@ function say(text, rate=0.85, parts){
 function updateSpeakBtn(){
   const b = document.getElementById("speak");
   if(!b) return;
-  b.innerHTML = '🔊 <span class="waves"><i></i><i></i><i></i></span>';
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6M19.5 6.5a8 8 0 010 11"/></svg>';
 }
 let speakTimer = null;
 function showSpeaking(ms){
@@ -886,7 +1022,7 @@ function sizeCanvas(){
   pad.width = Math.max(1, Math.round(r.width*dpr));
   pad.height = Math.max(1, Math.round(r.height*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#FFFFFF";
+  ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#322580";
   ctx.lineWidth = Math.max(10, r.width*0.032);
 }
 function refit(){
@@ -1041,7 +1177,7 @@ function setGuide(letter){
 const conf = document.getElementById("confetti");
 const cctx = conf.getContext("2d");
 let bits = [], confRAF = null;
-const RAIN_COLORS = ["#FFC53D","#FFB3C7","#FF6B5A","#7FD1B9","#8FD0FF","#FFF5F8","#C79BFF"];
+const RAIN_COLORS = ["#5443D6","#998AEA","#F0A3B1","#322580","#62C272","#FFC53D","#8FD0FF"];
 
 function confettiBurst(){
   conf.width = innerWidth; conf.height = innerHeight;
@@ -1061,7 +1197,7 @@ function confettiBurst(){
       rot: (Math.random()-0.5)*0.6,
       vr: (Math.random()-0.5)*0.045,
       sway: Math.random()*Math.PI*2,
-      col: mine ? "#FFC53D" : RAIN_COLORS[(Math.random()*RAIN_COLORS.length)|0],
+      col: mine ? "#5443D6" : RAIN_COLORS[(Math.random()*RAIN_COLORS.length)|0],
       life: 0
     });
   }
